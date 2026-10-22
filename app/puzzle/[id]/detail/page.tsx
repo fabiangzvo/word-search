@@ -1,6 +1,6 @@
 import { JSX } from 'react'
 import { notFound } from 'next/navigation'
-import { Chip } from '@heroui/react'
+import { Chip } from '@heroui/chip'
 
 import { getDetailPuzzle } from '@lib/queries/puzzle'
 import { getSession } from '@lib/session'
