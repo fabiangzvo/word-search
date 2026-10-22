@@ -34,6 +34,7 @@ export default function SignUp(): JSX.Element {
           name: formData.username,
           password: formData.password,
           email: formData.email,
+          username: formData.username,
         }),
         headers: {
           'Content-Type': 'application/json',

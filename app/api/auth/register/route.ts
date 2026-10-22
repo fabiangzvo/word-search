@@ -3,11 +3,11 @@ import User from '@lib/models/user'
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password, name } = await request.json()
+    const { email, password, name, username } = await request.json()
 
-    if (!email || !password) {
+    if (!email || !password || !username) {
       return NextResponse.json(
-        { error: 'Email and password are required' },
+        { error: 'Email, password and username are required' },
         { status: 400 }
       )
     }
@@ -25,6 +25,7 @@ export async function POST(request: NextRequest) {
       email,
       password,
       name,
+      username,
     }).save()
 
     return NextResponse.json({ message: 'User created successfully' })
