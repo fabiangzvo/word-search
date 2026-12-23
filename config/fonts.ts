@@ -1,12 +1,13 @@
 import {
   Fira_Code as FontMono,
-  Inter as FontSans,
+  Gabarito as FontSans,
   Kanit,
 } from "next/font/google";
 
 export const fontSans = FontSans({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
 });
 
 export const fontMono = FontMono({

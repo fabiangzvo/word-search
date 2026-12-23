@@ -1,6 +1,6 @@
 'use client'
 
-import { type JSX, useMemo, useCallback } from 'react'
+import { type JSX, useMemo, useCallback, useState } from 'react'
 import {
   Navbar as NextUINavbar,
   NavbarContent,
@@ -27,6 +27,9 @@ const loginButton = (
 
 export default function Navbar(): JSX.Element {
   const session = useSession()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+
+  const closeMenu = useCallback(() => setIsMenuOpen(false), [])
 
   const logout = useCallback(async () => {
     await signOut({ redirect: true, callbackUrl: '/' })
@@ -50,16 +53,22 @@ export default function Navbar(): JSX.Element {
             )}
             color="foreground"
             href={item.href}
+            onClick={closeMenu}
           >
             {item.label}
           </NextLink>
         </NavbarItem>
       )),
-    []
+    [closeMenu]
   )
 
   return (
-    <NextUINavbar maxWidth="xl" position="sticky">
+    <NextUINavbar
+      isMenuOpen={isMenuOpen}
+      maxWidth="xl"
+      position="sticky"
+      onMenuOpenChange={setIsMenuOpen}
+    >
       <NavbarContent className="basis-1/5 sm:basis-full" justify="start">
         <NavbarBrand as="li" className="gap-3 max-w-fit">
           <NextLink

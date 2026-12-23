@@ -5,11 +5,11 @@ import StepItem from '../stepItem'
 
 function StepList({ steps }: StepListProps): JSX.Element {
   return (
-    <div className="grid max-sm:grid-cols-1 max-md:grid-cols-3 grid-cols-4 gap-8">
-      {steps.map((step, i) => (
-        <StepItem key={i} {...step} />
+    <ol className="mt-8 grid grid-cols-[repeat(auto-fit,minmax(135px,1fr))] gap-x-[18px] gap-y-[26px]">
+      {steps.map((step) => (
+        <StepItem key={step.step} {...step} />
       ))}
-    </div>
+    </ol>
   )
 }
 
