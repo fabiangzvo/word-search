@@ -16,30 +16,26 @@ function PasswordInput(props: Omit<InputProps, 'type'>): JSX.Element {
       return {
         tooltip: 'Ocultar contraseña',
         type: 'text',
-        icon: (
-          <EyeIcon className="text-2xl text-default-400 pointer-events-none" />
-        ),
+        icon: <EyeIcon className="pointer-events-none" size={20} />,
       }
     }
 
     return {
       tooltip: 'Ver contraseña',
       type: 'password',
-      icon: (
-        <EyeClosedIcon className="text-2xl text-default-400 pointer-events-none" />
-      ),
+      icon: <EyeClosedIcon className="pointer-events-none" size={20} />,
     }
   }, [isVisible])
 
   return (
     <Input
       isRequired
-      classNames={{ inputWrapper: 'dark:border-default-500' }}
+      classNames={{ inputWrapper: 'relative dark:border-default-500' }}
       endContent={
         <Tooltip content={tooltip}>
           <button
             aria-label="toggle password visibility"
-            className="focus:outline-none"
+            className="absolute right-[5px] top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-default-500 transition-colors hover:bg-primary-100 hover:text-primary-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary dark:hover:bg-primary/20 dark:hover:text-primary-300"
             type="button"
             onClick={toggleVisibility}
           >
