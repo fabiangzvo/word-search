@@ -12,17 +12,24 @@ import { BoardProps } from './types'
  * Without `checkWord` the board is a non-interactive preview.
  */
 function Board(props: BoardProps): JSX.Element {
-  const { grid, foundCells, checkWord, className, gridClassName } = props
+  const {
+    grid,
+    foundCells,
+    colorIndices,
+    checkWord,
+    className,
+    gridClassName,
+  } = props
 
   const found = useMemo(
     () =>
       foundCells
         .filter((cells) => cells?.length > 0)
-        .map((cells, colorIndex) => ({
+        .map((cells, index) => ({
           points: cells.map(([row, col]) => ({ row, col })),
-          colorIndex,
+          colorIndex: colorIndices?.[index] ?? index,
         })),
-    [foundCells]
+    [foundCells, colorIndices]
   )
 
   const onSubmit = useCallback(

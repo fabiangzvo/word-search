@@ -17,26 +17,20 @@ async function PuzzleGame({ params }: PuzzleGameProps): Promise<JSX.Element> {
   if (game?.finishedAt) redirect(`/game/${game._id}/results`)
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-center">{game.puzzle.title}</h1>
-      <h3 className="text-sm mb-8 text-center">
-        Creada por:&nbsp;
-        <span className="font-bold text-default-500">
-          {game.puzzle.owner.username}
-        </span>
-      </h3>
-      <div className="flex justify-center mb-8">
-        <Game
-          finishedAt={game.finishedAt}
-          gameId={game._id}
-          owner={game.owner}
-          puzzle={game.puzzle}
-          responses={game.responses}
-          startedAt={game.startedAt}
-          users={game.users}
-          winner={game.winner}
-        />
-      </div>
+    <div className="mx-auto w-full max-w-[1100px] pb-10 pt-4">
+      <h1 className="mb-3 break-words text-left text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-foreground max-sm:text-[23px]">
+        {game.puzzle.title}
+      </h1>
+      <Game
+        finishedAt={game.finishedAt}
+        gameId={game._id}
+        owner={game.owner}
+        puzzle={game.puzzle}
+        responses={game.responses}
+        startedAt={game.startedAt}
+        users={game.users}
+        winner={game.winner}
+      />
     </div>
   )
 }
