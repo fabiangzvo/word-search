@@ -1,14 +1,24 @@
-import type { UseFieldArrayRemove, UseFormRegister } from 'react-hook-form'
-
-import { type FormCreatePuzzleType } from '@lib/schemas/puzzle'
+export interface QuestionValidationError {
+  field: 'question' | 'answer'
+  message: string
+}
 
 export interface QuestionItemProps {
   index: number
-  handleRemove: UseFieldArrayRemove
-  register: UseFormRegister<FormCreatePuzzleType>
-  questionError?: string
-  answerError?: string
   question: string
   answer: string
-  checkQuestions: () => Promise<boolean>
+  isEditing: boolean
+  isRemoved: boolean
+  questionError?: string
+  answerError?: string
+  draftQuestion: string
+  draftAnswer: string
+  editError: QuestionValidationError | null
+  onStartEdit: () => void
+  onDraftQuestionChange: (value: string) => void
+  onDraftAnswerChange: (value: string) => void
+  onSaveEdit: () => void
+  onCancelEdit: () => void
+  onRemove: () => void
+  onUndo: () => void
 }

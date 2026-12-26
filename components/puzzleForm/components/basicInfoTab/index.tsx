@@ -1,15 +1,25 @@
 import { type JSX, useState, useCallback } from 'react'
-import { Card, CardBody, CardFooter } from '@heroui/card'
-import { Button } from '@heroui/button'
 import { Alert } from '@heroui/alert'
+import { Button } from '@heroui/button'
 import { Input, Textarea } from '@heroui/input'
-import { Select, SelectItem } from '@heroui/select'
 import { Sparkles } from 'lucide-react'
+import { twMerge } from 'tailwind-merge'
+
+import LevelPreview from '@components/home/components/levelShowcase/components/levelPreview'
+import { LEVEL_PREVIEWS } from '@components/home/constants'
+import NumberStepper from '@components/numberStepper'
+import { DifficultEnum, type Difficult } from '@/types/puzzle'
 
 import { BasicInfoTabProps } from './types'
 
+const DIFFICULTY_SHORT_LABELS: Record<Difficult, string> = {
+  easy: 'Horizontal y vertical',
+  medium: 'También en diagonal',
+  hard: 'También al revés',
+}
+
 export function BasicInfoTab(props: BasicInfoTabProps): JSX.Element {
-  const { errors, onCreateQuestions, register } = props
+  const { errors, onCreateQuestions, register, setValue, values } = props
 
   const [isLoading, setIsLoading] = useState(false)
 
@@ -21,120 +31,184 @@ export function BasicInfoTab(props: BasicInfoTabProps): JSX.Element {
     setIsLoading(false)
   }, [onCreateQuestions])
 
+  const difficultError =
+    errors.difficult?.type !== 'invalid_enum_value'
+      ? errors.difficult?.message
+      : 'Debe seleccionar una opción.'
+
   return (
-    <Card className="w-full bg-transparent" shadow="none">
-      <CardBody className="grid grid-cols-2 gap-y-8 gap-x-8 px-8 w-full">
-        <Alert
-          hideIconWrapper
-          classNames={{
-            base: 'col-span-2 dark:bg-default-500/10 bg-default-100',
-            title: 'font-bold',
-            description: 'text-foreground-500',
-          }}
-          color="primary"
-          description="Con base en el contexto, generaremos automáticamente las preguntas y respuestas para crear la sopa de letras. Podrás revisarlas y editarlas en el siguiente paso."
-          icon={<Sparkles />}
-          title="Generación automática"
-          variant="flat"
-        />
+    <div className="mx-auto w-full max-w-[616px] pb-11 text-center">
+      <div className="mb-[26px]">
         <Input
+          autoComplete="off"
           classNames={{
-            inputWrapper: 'dark:border-default-500',
-            base: 'max-md:col-span-2',
+            label:
+              '!text-base !font-bold !text-foreground !text-center w-full !pb-2',
+            inputWrapper:
+              'h-[50px] rounded-[14px] border-2 border-divider bg-content1 shadow-none data-[hover=true]:border-default-300 group-data-[focus=true]:border-primary',
+            input: '!text-center !text-base placeholder:!text-default-500',
+            errorMessage: '!text-center !text-[13px] !font-semibold',
           }}
           errorMessage={errors.title?.message}
           isDisabled={isLoading}
-          isInvalid={!!errors.title?.message}
-          label="Titulo"
+          isInvalid={Boolean(errors.title?.message)}
+          label="Título"
           labelPlacement="outside"
-          placeholder="Titulo de la sopa de letras"
+          placeholder="Animales del Amazonas"
           variant="bordered"
           {...register('title', {
             required: 'Este campo es requerido.',
           })}
         />
-        <Input
-          classNames={{
-            inputWrapper: 'dark:border-default-500',
-            base: 'max-md:col-span-2',
-          }}
-          errorMessage={errors.numberOfQuestions?.message}
-          isDisabled={isLoading}
-          isInvalid={!!errors.numberOfQuestions?.message}
-          label="Número de preguntas"
-          labelPlacement="outside"
-          placeholder="Minimo número de preguntas es 1"
-          type="number"
-          variant="bordered"
-          {...register('numberOfQuestions', { valueAsNumber: true })}
-        />
+      </div>
+
+      <div className="mb-[26px]">
         <Textarea
           classNames={{
-            inputWrapper: 'dark:border-default-500',
-            base: 'col-span-2',
+            label:
+              '!text-base !font-bold !text-foreground !text-center w-full !pb-2',
+            inputWrapper:
+              'rounded-[14px] border-2 border-divider bg-content1 px-[18px] py-3.5 shadow-none data-[hover=true]:border-default-300 group-data-[focus=true]:border-primary',
+            input:
+              '!min-h-[88px] !text-center !text-base !leading-[1.45] placeholder:!text-default-500',
+            errorMessage: '!text-center !text-[13px] !font-semibold',
           }}
           errorMessage={errors.prompt?.message}
           isDisabled={isLoading}
-          isInvalid={!!errors.prompt?.message}
-          label="Contexto"
+          isInvalid={Boolean(errors.prompt?.message)}
+          label="¿De qué trata?"
           labelPlacement="outside"
-          placeholder="Cuéntanos el tema de tu sopa de letras y deja que nuestra IA se encargue del resto"
+          placeholder="Animales que viven en la selva amazónica, para niños de primaria"
           variant="bordered"
           {...register('prompt')}
         />
-        <Input
+        <Alert
+          hideIconWrapper
           classNames={{
-            inputWrapper: 'dark:border-default-500',
-            base: 'max-md:col-span-2',
+            base: 'mt-3 items-center rounded-[14px] bg-primary-50 px-4 py-3 text-left dark:bg-primary/15',
+            description:
+              'text-sm leading-snug text-primary-700 dark:text-primary-200',
+            iconWrapper: 'me-2.5',
           }}
-          errorMessage={errors.numberOfRows?.message}
-          isDisabled={isLoading}
-          isInvalid={!!errors.numberOfRows?.message}
-          label="Número de columnas"
-          labelPlacement="outside"
-          placeholder="Minimo número de columnas es 15"
-          type="number"
-          variant="bordered"
-          {...register('numberOfRows', {
-            valueAsNumber: true,
-            min: 15,
-            max: 27,
-          })}
-        />
-        <Select
-          classNames={{
-            trigger: 'dark:border-default-500',
-            base: 'max-md:col-span-2',
-            selectorIcon: 'text-default-500',
-          }}
-          errorMessage={
-            errors.difficult?.type !== 'invalid_enum_value'
-              ? errors.difficult?.message
-              : 'Debe seleccionar una opción.'
-          }
-          isDisabled={isLoading}
-          isInvalid={!!errors.difficult?.message}
-          label="Dificultad"
-          labelPlacement="outside"
-          placeholder="Selecciona una opción"
-          variant="bordered"
-          {...register('difficult')}
-        >
-          <SelectItem key="easy">Fácil</SelectItem>
-          <SelectItem key="medium">Medio</SelectItem>
-          <SelectItem key="hard">Difícil</SelectItem>
-        </Select>
-      </CardBody>
-      <CardFooter className="flex justify-end mt-4">
-        <Button
-          className="px-8 font-semibold text-medium"
           color="primary"
-          isLoading={isLoading}
-          onPress={handleCreateQuestions}
-        >
-          Siguiente
-        </Button>
-      </CardFooter>
-    </Card>
+          description="La IA escribe las preguntas y respuestas con este contexto. Podrás editarlas en el siguiente paso."
+          icon={
+            <Sparkles
+              aria-hidden="true"
+              className="shrink-0 text-primary-700 dark:text-primary-300"
+              size={18}
+            />
+          }
+          variant="flat"
+        />
+      </div>
+
+      <fieldset className="m-0 mb-[26px] min-w-0 border-0 p-0">
+        <legend className="mb-2 block w-full p-0 text-center text-base font-bold text-foreground">
+          Dificultad
+        </legend>
+        <div className="grid grid-cols-3 gap-3 max-[480px]:gap-2">
+          {LEVEL_PREVIEWS.map(({ difficulty, words }) => {
+            const checked = values.difficult === difficulty
+
+            return (
+              <label
+                key={difficulty}
+                className={twMerge(
+                  'relative block cursor-pointer rounded-[18px] border-2 px-2 pb-3.5 pt-3 transition-colors',
+                  'has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
+                  checked
+                    ? 'border-primary bg-primary-50 dark:bg-primary/15'
+                    : 'border-divider bg-content1 hover:border-default-300',
+                  isLoading && 'pointer-events-none opacity-60'
+                )}
+              >
+                <input
+                  checked={checked}
+                  className="sr-only"
+                  disabled={isLoading}
+                  name="difficult"
+                  type="radio"
+                  value={difficulty}
+                  onChange={() =>
+                    setValue('difficult', difficulty, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                />
+                <LevelPreview
+                  className="mx-auto mb-2 max-w-[120px]"
+                  showFrame={false}
+                  words={words}
+                />
+                <strong className="block text-[17px] font-extrabold tracking-[-0.02em] text-foreground">
+                  {DifficultEnum[difficulty]}
+                </strong>
+                <small className="block text-[13px] leading-[1.3] text-default-600">
+                  {DIFFICULTY_SHORT_LABELS[difficulty]}
+                </small>
+              </label>
+            )
+          })}
+        </div>
+        {difficultError && (
+          <p
+            aria-live="polite"
+            className="mt-1.5 text-[13px] font-semibold text-danger"
+          >
+            {difficultError}
+          </p>
+        )}
+      </fieldset>
+
+      <div className="mb-[26px] grid grid-cols-2 gap-3 max-[480px]:grid-cols-1 max-[480px]:gap-[22px]">
+        <NumberStepper
+          decreaseLabel="Quitar una pregunta"
+          errorMessage={errors.numberOfQuestions?.message}
+          helperText="Mínimo 1"
+          increaseLabel="Agregar una pregunta"
+          isDisabled={isLoading}
+          label="Preguntas"
+          max={20}
+          min={1}
+          value={values.numberOfQuestions}
+          onChange={(next) =>
+            setValue('numberOfQuestions', next, {
+              shouldValidate: true,
+              shouldDirty: true,
+            })
+          }
+        />
+        <NumberStepper
+          decreaseLabel="Quitar una columna"
+          errorMessage={errors.numberOfRows?.message}
+          helperText="Mínimo 15"
+          increaseLabel="Agregar una columna"
+          isDisabled={isLoading}
+          label="Columnas"
+          max={27}
+          min={15}
+          value={values.numberOfRows}
+          onChange={(next) =>
+            setValue('numberOfRows', next, {
+              shouldValidate: true,
+              shouldDirty: true,
+            })
+          }
+        />
+      </div>
+
+      <Button
+        className="h-[50px] px-8 text-base font-bold"
+        color="primary"
+        isLoading={isLoading}
+        radius="md"
+        size="lg"
+        onPress={handleCreateQuestions}
+      >
+        Generar preguntas
+      </Button>
+    </div>
   )
 }

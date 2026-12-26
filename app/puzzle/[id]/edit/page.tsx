@@ -18,13 +18,10 @@ export default async function EditPuzzle({
   if (!puzzle) notFound()
 
   return (
-    <div className="flex flex-col items-center w-full">
-      <h2 className="text-3xl md:text-4xl font-bold text-center mb-6">
-        Editar&nbsp;
-        <span className="bg-gradient-to-r from-primary-500 via-primary-300 to-primary-600 bg-clip-text text-transparent dark:to-purple-600 dark:via-rose-500">
-          sopa de letras
-        </span>
-      </h2>
+    <div className="mx-auto flex w-full flex-col items-center pt-4">
+      <h1 className="text-balance text-center text-[clamp(2.125rem,7vw,3rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground">
+        Editar sopa de letras
+      </h1>
       <PuzzleForm
         defaultValues={{
           title: puzzle.title,

@@ -4,22 +4,20 @@ import {
   UseFieldArrayRemove,
 } from 'react-hook-form'
 
-import { QuestionItemProps } from '../questionItem/types'
-
 import { FormCreatePuzzleType } from '@lib/schemas/puzzle'
 
-export interface QuestionsTabProps
-  extends Omit<
-    QuestionItemProps,
-    'answer' | 'question' | 'index' | 'answerError' | 'questionError'
-  > {
+export interface QuestionsTabProps {
   questions: FormCreatePuzzleType['questions']
   errors: FieldErrors<FormCreatePuzzleType>
+  categories: FormCreatePuzzleType['categories']
+  maxWordLength: number
   handleAdd: UseFieldArrayAppend<FormCreatePuzzleType['questions']>
   handleRemove: UseFieldArrayRemove
+  onUpdateQuestion: (
+    index: number,
+    value: FormCreatePuzzleType['questions'][number]
+  ) => void
   handleNext: () => void
   handleBack: () => void
-  checkQuestions: () => Promise<boolean>
-  categories: FormCreatePuzzleType['categories']
   updateCategory: (categories: string[]) => void
 }

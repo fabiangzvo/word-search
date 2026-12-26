@@ -19,9 +19,9 @@ constants.initialAnimation = {
 }
 
 constants.tabItems = [
-  { title: 'Información esencial', key: 'main' },
-  { title: 'Modificar información', key: 'edit' },
-  { title: 'Finalizar creación', key: 'confirm' },
+  { title: 'Información', key: 'main' },
+  { title: 'Revisar preguntas', key: 'edit' },
+  { title: 'Finalizar', key: 'confirm' },
 ]
 
 export { constants }

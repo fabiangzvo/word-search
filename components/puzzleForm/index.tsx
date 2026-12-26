@@ -50,7 +50,12 @@ export function PuzzleForm({
     watch,
   } = useForm<FormCreatePuzzleType>({
     resolver: zodResolver(CreatePuzzleSchema),
-    defaultValues,
+    defaultValues: {
+      difficult: 'easy',
+      numberOfQuestions: 10,
+      numberOfRows: 15,
+      ...defaultValues,
+    },
   })
 
   const puzzleData = watch()
@@ -139,19 +144,19 @@ export function PuzzleForm({
   )
 
   const generateBoard = useCallback(() => {
+    const [questions, numberOfRows, difficult] = getValues([
+      'questions',
+      'numberOfRows',
+      'difficult',
+    ])
     const { grid } = generateWordSearch(
-      puzzleData.questions.map((question) => question.answer),
-      puzzleData.numberOfRows,
-      puzzleData.difficult
+      questions.map((question) => question.answer),
+      numberOfRows,
+      difficult
     )
 
     setValue('matrix', grid)
-  }, [
-    setValue,
-    puzzleData.questions,
-    puzzleData.numberOfRows,
-    puzzleData.difficult,
-  ])
+  }, [getValues, setValue])
 
   const handleLastStep = useCallback(async () => {
     const isFilled = await checkQuestions()
@@ -191,7 +196,11 @@ export function PuzzleForm({
         validationBehavior="native"
         onSubmit={handleSubmit(onSubmit)}
       >
-        <Tabs classNames={{ tabList: 'hidden' }} selectedKey={selected}>
+        <Tabs
+          className="w-full"
+          classNames={{ tabList: 'hidden', panel: 'p-0' }}
+          selectedKey={selected}
+        >
           <Tab
             key="main"
             className="w-full relative"
@@ -204,6 +213,12 @@ export function PuzzleForm({
               <BasicInfoTab
                 errors={errors}
                 register={register}
+                setValue={setValue}
+                values={{
+                  difficult: puzzleData.difficult,
+                  numberOfQuestions: puzzleData.numberOfQuestions,
+                  numberOfRows: puzzleData.numberOfRows,
+                }}
                 onCreateQuestions={onCreateQuestions}
               />
             </motion.div>
@@ -217,7 +232,6 @@ export function PuzzleForm({
             >
               <QuestionsTab
                 categories={puzzleData.categories}
-                checkQuestions={checkQuestions}
                 errors={errors}
                 handleAdd={() => append({ label: '', answer: '' })}
                 handleBack={() => {
@@ -226,10 +240,16 @@ export function PuzzleForm({
                 }}
                 handleNext={handleLastStep}
                 handleRemove={remove}
+                maxWordLength={puzzleData.numberOfRows}
                 questions={puzzleData.questions}
-                register={register}
                 updateCategory={(categories: string[]) =>
                   setValue('categories', categories)
+                }
+                onUpdateQuestion={(index, value) =>
+                  setValue(`questions.${index}`, value, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
                 }
               />
             </motion.div>

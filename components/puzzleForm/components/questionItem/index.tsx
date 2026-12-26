@@ -1,101 +1,114 @@
-import { type JSX, useState, useMemo, Fragment } from 'react'
-import { Card, CardBody, CardHeader } from '@heroui/card'
-import { Button } from '@heroui/button'
-import { Trash2, PenLine } from 'lucide-react'
-import { Chip } from '@heroui/chip'
-import { Tooltip } from '@heroui/tooltip'
+'use client'
 
-import { QuestionForm } from '../questionForm/index'
+import { type JSX } from 'react'
+import { Button } from '@heroui/button'
+import { Tooltip } from '@heroui/tooltip'
+import { Pencil, Trash2 } from 'lucide-react'
+import { twMerge } from 'tailwind-merge'
+
+import { ACCENT_BACKGROUNDS } from '@components/home/constants'
+
+import { QuestionForm } from '../questionForm'
 import { type QuestionItemProps } from './types'
 
 export function QuestionItem(props: QuestionItemProps): JSX.Element {
   const {
     index,
-    handleRemove,
-    register,
-    answerError,
-    questionError,
-    answer,
     question,
-    checkQuestions,
+    answer,
+    isEditing,
+    isRemoved,
+    questionError,
+    answerError,
+    draftQuestion,
+    draftAnswer,
+    editError,
+    onStartEdit,
+    onDraftQuestionChange,
+    onDraftAnswerChange,
+    onSaveEdit,
+    onCancelEdit,
+    onRemove,
+    onUndo,
   } = props
 
-  const [isEdit, setIsEdit] = useState(false)
-
-  const component = useMemo(() => {
-    if (isEdit)
-      return (
-        <QuestionForm
-          answerError={answerError}
-          fieldIndex={index}
-          handleSave={async () => {
-            const isFilled = await checkQuestions()
-
-            if (!isFilled) return
-
-            setIsEdit((prev) => !prev)
-          }}
-          questionError={questionError}
-          register={register}
-        />
-      )
-
+  if (isRemoved) {
     return (
-      <Fragment>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <span className="text-gray-500 text-sm">Pregunta/Pista</span>
-            <p>{question || 'Sin pregunta'}</p>
-            <p className="text-small text-danger-500 font-normal">
-              {questionError}
-            </p>
-          </div>
-          <div>
-            <span className="text-gray-500 text-sm">Respuesta</span>
-            <p className="text-default-400 font-mono font-bold text-base">
-              {answer || 'Sin respuesta'}
-            </p>
-            <p className="text-small text-danger-500 font-normal">
-              {answerError}
-            </p>
-          </div>
-        </div>
-      </Fragment>
+      <li className="flex min-h-[190px] flex-col items-center justify-center gap-2.5 rounded-[18px] border-2 border-dashed border-divider bg-transparent p-4 text-default-600">
+        <p className="m-0">Pregunta eliminada</p>
+        <Button
+          className="bg-primary-100 font-bold text-primary-700 hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"
+          radius="md"
+          variant="flat"
+          onPress={onUndo}
+        >
+          Deshacer
+        </Button>
+      </li>
     )
-  }, [isEdit, index, register, answerError, questionError, checkQuestions])
+  }
+
+  if (isEditing) {
+    return (
+      <li>
+        <QuestionForm
+          answer={draftAnswer}
+          error={editError}
+          question={draftQuestion}
+          onAnswerChange={onDraftAnswerChange}
+          onCancel={onCancelEdit}
+          onQuestionChange={onDraftQuestionChange}
+          onSave={onSaveEdit}
+        />
+      </li>
+    )
+  }
+
+  const hasError = Boolean(questionError || answerError)
 
   return (
-    <Card shadow="sm">
-      <CardHeader className="flex justify-between px-4 pb-0">
-        <Chip color="primary" variant="flat">
-          #{index + 1}
-        </Chip>
-        <div className="flex gap-3">
-          <Tooltip content="Editar pregunta">
-            <Button
-              isIconOnly
-              color="warning"
-              size="sm"
-              variant="light"
-              onPress={() => setIsEdit((prev) => !prev)}
-            >
-              <PenLine />
-            </Button>
-          </Tooltip>
-          <Tooltip content="Eliminar pregunta">
-            <Button
-              isIconOnly
-              color="danger"
-              size="sm"
-              variant="light"
-              onPress={() => handleRemove(index)}
-            >
-              <Trash2 />
-            </Button>
-          </Tooltip>
-        </div>
-      </CardHeader>
-      <CardBody className="px-4 pt-2">{component}</CardBody>
-    </Card>
+    <li
+      className={twMerge(
+        'flex min-h-[190px] flex-col items-center justify-between gap-2.5 rounded-[18px] px-[18px] pb-2.5 pt-5 text-ink',
+        ACCENT_BACKGROUNDS[index % ACCENT_BACKGROUNDS.length],
+        hasError && 'ring-2 ring-danger'
+      )}
+    >
+      <p className="m-0 text-balance break-words leading-[1.4]">
+        {question || 'Sin pregunta'}
+      </p>
+      <strong className="break-words text-2xl font-extrabold leading-[1.15] tracking-[-0.03em]">
+        {answer || 'Sin respuesta'}
+      </strong>
+      {hasError && (
+        <p className="m-0 text-[13px] font-semibold text-[#A3123A]">
+          {questionError || answerError}
+        </p>
+      )}
+      <div className="flex gap-1">
+        <Tooltip content="Editar">
+          <Button
+            isIconOnly
+            aria-label={`Editar la pregunta de ${answer || index + 1}`}
+            className="h-10 w-10 rounded-xl text-ink data-[hover=true]:bg-white/55 data-[hover=true]:text-ink"
+            variant="light"
+            onPress={onStartEdit}
+          >
+            <Pencil aria-hidden="true" size={18} />
+          </Button>
+        </Tooltip>
+        <Tooltip content="Eliminar">
+          <Button
+            isIconOnly
+            aria-label={`Eliminar la pregunta de ${answer || index + 1}`}
+            className="h-10 w-10 rounded-xl text-ink data-[hover=true]:bg-white/55 data-[hover=true]:text-ink"
+            variant="light"
+            onPress={onRemove}
+          >
+            <Trash2 aria-hidden="true" size={18} />
+          </Button>
+        </Tooltip>
+      </div>
+    </li>
   )
 }

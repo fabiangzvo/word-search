@@ -1,4 +1,5 @@
 import { type JSX } from 'react'
+import { twMerge } from 'tailwind-merge'
 
 import { getWordColor } from '@components/wordSearchBoard/constants'
 
@@ -14,6 +15,8 @@ const toCoordinate = (value: number): number => OFFSET + value * CELL
 /** Static 5×5 illustration of the directions a level allows. */
 export default function LevelPreview({
   words,
+  className,
+  showFrame = true,
 }: LevelPreviewProps): JSX.Element {
   const letters = new Map<
     string,
@@ -36,18 +39,20 @@ export default function LevelPreview({
   return (
     <svg
       aria-hidden="true"
-      className="block w-full max-w-[210px]"
+      className={twMerge('block w-full max-w-[210px]', className)}
       viewBox="0 0 200 200"
     >
-      <rect
-        className="fill-content1 stroke-default-200"
-        height={198}
-        rx={18}
-        strokeWidth={2}
-        width={198}
-        x={1}
-        y={1}
-      />
+      {showFrame && (
+        <rect
+          className="fill-content1 stroke-default-200"
+          height={198}
+          rx={18}
+          strokeWidth={2}
+          width={198}
+          x={1}
+          y={1}
+        />
+      )}
       <g className="mix-blend-multiply dark:mix-blend-normal">
         {words.map(({ word, col, row, stepCol, stepRow }, i) => {
           const last = word.length - 1

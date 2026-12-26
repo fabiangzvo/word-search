@@ -15,6 +15,7 @@ import NextLink from 'next/link'
 import clsx from 'clsx'
 import Image from 'next/image'
 import { useSession, signOut } from 'next-auth/react'
+import { usePathname } from 'next/navigation'
 
 import { siteConfig } from '@config/site'
 import ThemeSwitch from '@components/themeSwitch'
@@ -27,7 +28,10 @@ const loginButton = (
 
 export default function Navbar(): JSX.Element {
   const session = useSession()
+  const pathname = usePathname()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const showLandingItems =
+    session.status === 'unauthenticated' && pathname === '/'
 
   const closeMenu = useCallback(() => setIsMenuOpen(false), [])
 
@@ -43,23 +47,26 @@ export default function Navbar(): JSX.Element {
 
   const items = useMemo(
     () =>
-      siteConfig.navItems.slice(1).map((item) => (
-        <NavbarItem key={item.href}>
-          <NextLink
-            prefetch
-            className={clsx(
-              linkStyles({ color: 'foreground' }),
-              'data-[active=true]:text-primary data-[active=true]:font-medium'
-            )}
-            color="foreground"
-            href={item.href}
-            onClick={closeMenu}
-          >
-            {item.label}
-          </NextLink>
-        </NavbarItem>
-      )),
-    [closeMenu]
+      siteConfig.navItems
+        .slice(1)
+        .filter((item) => !item.landingOnly || showLandingItems)
+        .map((item) => (
+          <NavbarItem key={item.href}>
+            <NextLink
+              prefetch
+              className={clsx(
+                linkStyles({ color: 'foreground' }),
+                'data-[active=true]:text-primary data-[active=true]:font-medium'
+              )}
+              color="foreground"
+              href={item.href}
+              onClick={closeMenu}
+            >
+              {item.label}
+            </NextLink>
+          </NavbarItem>
+        )),
+    [closeMenu, showLandingItems]
   )
 
   return (
