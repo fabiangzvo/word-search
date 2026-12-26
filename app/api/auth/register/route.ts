@@ -1,8 +1,10 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import User from '@lib/models/user'
+import mongooseConnect from '@lib/db'
 
 export async function POST(request: NextRequest) {
   try {
+    await mongooseConnect()
     const { email, password, name, username } = await request.json()
 
     if (!email || !password || !username) {
