@@ -327,3 +327,48 @@ export function findMatchingPlacement(
 
   return { index, points: forwards ? selection : [...selection].reverse() }
 }
+
+/** Finds a word's cell coordinates in a matrix (ignoring spaces and accents) across all 8 directions. */
+export function findWordInGrid(
+  letters: string[][],
+  word: string
+): GridPoint[] | null {
+  const normalized = normalizeWord(word).replace(/\s+/g, '')
+  const rows = letters.length
+  const cols = letters[0]?.length ?? 0
+
+  if (!normalized || rows === 0 || cols === 0) return null
+
+  const directions = DIRECTIONS_BY_DIFFICULTY.hard
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      if (normalizeWord(letters[row][col]) !== normalized[0]) continue
+
+      for (const [stepCol, stepRow] of directions) {
+        const endCol = col + stepCol * (normalized.length - 1)
+        const endRow = row + stepRow * (normalized.length - 1)
+
+        if (!isInsideBoard({ col: endCol, row: endRow }, cols, rows)) continue
+
+        const points: GridPoint[] = []
+        let matched = true
+
+        for (let i = 0; i < normalized.length; i++) {
+          const point = { col: col + stepCol * i, row: row + stepRow * i }
+
+          if (normalizeWord(letters[point.row][point.col]) !== normalized[i]) {
+            matched = false
+            break
+          }
+
+          points.push(point)
+        }
+
+        if (matched) return points
+      }
+    }
+  }
+
+  return null
+}

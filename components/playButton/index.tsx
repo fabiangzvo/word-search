@@ -2,15 +2,28 @@
 
 import { type JSX, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@heroui/react'
+import { Button, type ButtonProps } from '@heroui/react'
 import { useSession } from 'next-auth/react'
 import { toast } from 'react-toastify'
 import copy from 'copy-to-clipboard'
+import { twMerge } from 'tailwind-merge'
 
 import { INotification } from '@/types/notification'
 import { type IGameClient } from '@/types/game'
 
-function PlayButton({ puzzleId }: { puzzleId: string }): JSX.Element {
+interface PlayButtonProps {
+  puzzleId: string
+  className?: string
+  size?: ButtonProps['size']
+  radius?: ButtonProps['radius']
+}
+
+function PlayButton({
+  puzzleId,
+  className,
+  size = 'lg',
+  radius = 'md',
+}: PlayButtonProps): JSX.Element {
   const router = useRouter()
   const session = useSession()
 
@@ -62,8 +75,10 @@ function PlayButton({ puzzleId }: { puzzleId: string }): JSX.Element {
 
   return (
     <Button
-      className="font-bold md:absolute md:top-0 md:right-0 max-md:w-full"
+      className={twMerge('h-[46px] px-7 text-[15px] font-bold', className)}
       color="primary"
+      radius={radius}
+      size={size}
       onPress={handlePlay}
     >
       Jugar

@@ -6,6 +6,7 @@ import { createSeededRandom } from './random'
 import {
   BOARD_LIMITS,
   findMatchingPlacement,
+  findWordInGrid,
   generateBoard,
   getLinePoints,
   normalizeWord,
@@ -232,5 +233,35 @@ describe('findMatchingPlacement', () => {
         []
       )
     ).toBeNull()
+  })
+})
+
+describe('findWordInGrid', () => {
+  const letters = [
+    ['S', 'O', 'L', 'X'],
+    ['E', 'L', 'P', 'R'],
+    ['X', 'A', 'X', 'I'],
+    ['X', 'M', 'A', 'M'],
+  ]
+
+  it('finds horizontal words ignoring case and accents', () => {
+    expect(findWordInGrid(letters, 'sól')).toEqual([
+      { col: 0, row: 0 },
+      { col: 1, row: 0 },
+      { col: 2, row: 0 },
+    ])
+  })
+
+  it('finds words ignoring spaces', () => {
+    expect(findWordInGrid(letters, 'El Pr')).toEqual([
+      { col: 0, row: 1 },
+      { col: 1, row: 1 },
+      { col: 2, row: 1 },
+      { col: 3, row: 1 },
+    ])
+  })
+
+  it('returns null when the word is not present', () => {
+    expect(findWordInGrid(letters, 'LUNA')).toBeNull()
   })
 })

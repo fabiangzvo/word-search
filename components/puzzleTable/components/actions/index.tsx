@@ -28,7 +28,17 @@ import { type IGameClient } from '@/types/game'
 import type { ActionProps } from './types'
 
 function Actions(props: ActionProps): JSX.Element {
-  const { isPublic, puzzleId, title, refreshData } = props
+  const {
+    isPublic,
+    puzzleId,
+    title,
+    refreshData,
+    onVisibilityChange,
+    onDeleted,
+    hidePlay = false,
+    placement = 'bottom-end',
+    ariaLabel,
+  } = props
 
   const router = useRouter()
   const session = useSession()
@@ -83,6 +93,7 @@ function Actions(props: ActionProps): JSX.Element {
       message: 'Sopa de letras eliminada correctamente.',
       settings: { type: 'success' },
     }
+    let removed = false
 
     try {
       const isRemoved = await removePuzzle(puzzleId)
@@ -91,6 +102,8 @@ function Actions(props: ActionProps): JSX.Element {
         notification.message =
           'No se encontró la sopa de letras que estás tratando de eliminar.'
         notification.settings.type = 'warning'
+      } else {
+        removed = true
       }
     } catch (e) {
       console.error(e)
@@ -103,36 +116,40 @@ function Actions(props: ActionProps): JSX.Element {
       onClose()
     }
 
-    refreshData()
+    refreshData?.()
     router.refresh()
 
     toast(notification.message, notification.settings)
-  }, [puzzleId, refreshData, router, onClose])
+
+    if (removed) onDeleted?.()
+  }, [puzzleId, refreshData, router, onClose, onDeleted])
 
   const handleVisibility = useCallback(async () => {
     const notification: INotification = {
       message: '',
       settings: { type: 'success' },
     }
+    const nextValue = !isPublic
 
     try {
-      const isUpdated = await updateVisibility(puzzleId, !isPublic)
+      const isUpdated = await updateVisibility(puzzleId, nextValue)
 
       if (!isUpdated) throw new Error('puzzle not updated')
 
-      notification.message = `Se ha ${!isPublic ? 'publicado' : 'despublicado'} la sopa de letras.`
+      notification.message = `Se ha ${nextValue ? 'publicado' : 'despublicado'} la sopa de letras.`
+      onVisibilityChange?.(nextValue)
     } catch (e) {
       console.error(e)
 
-      notification.message = `No se ha podido ${!isPublic ? 'publicar' : 'despublicar'} la sopa de letras.`
+      notification.message = `No se ha podido ${nextValue ? 'publicar' : 'despublicar'} la sopa de letras.`
       notification.settings.type = 'error'
     }
 
-    refreshData()
+    refreshData?.()
     router.refresh()
 
     toast(notification.message, notification.settings)
-  }, [puzzleId, isPublic, refreshData, router])
+  }, [puzzleId, isPublic, refreshData, router, onVisibilityChange])
 
   const handleAction = useCallback(
     (key: Key) => {
@@ -156,11 +173,11 @@ function Actions(props: ActionProps): JSX.Element {
 
   return (
     <>
-      <Dropdown placement="bottom-end" radius="lg">
+      <Dropdown placement={placement} radius="lg">
         <DropdownTrigger>
           <Button
             isIconOnly
-            aria-label={`Acciones de ${title}`}
+            aria-label={ariaLabel ?? `Acciones de ${title}`}
             className="text-default-600 data-[hover=true]:bg-primary-100 data-[hover=true]:text-primary-700 data-[open=true]:bg-primary-100 data-[open=true]:text-primary-700 dark:data-[hover=true]:bg-primary/20 dark:data-[hover=true]:text-primary-300 dark:data-[open=true]:bg-primary/20 dark:data-[open=true]:text-primary-300"
             radius="md"
             variant="light"
@@ -169,25 +186,31 @@ function Actions(props: ActionProps): JSX.Element {
           </Button>
         </DropdownTrigger>
         <DropdownMenu
-          aria-label={`Acciones de ${title}`}
+          aria-label={ariaLabel ?? `Acciones de ${title}`}
           className="w-44"
           itemClasses={{
             base: 'rounded-[10px] h-10 gap-2.5 data-[hover=true]:bg-primary-100 data-[hover=true]:text-primary-700 dark:data-[hover=true]:bg-primary/20 dark:data-[hover=true]:text-primary-300',
           }}
-          onAction={handleAction}
-        >
-          <DropdownItem
-            key="play"
-            startContent={
-              <Play aria-hidden="true" className="text-default-500" size={18} />
-            }
-          >
-            Jugar
-          </DropdownItem>
-          <DropdownItem
-            key="visibility"
-            startContent={
-              isPublic ? (
+          items={[
+            ...(!hidePlay
+              ? [
+                  {
+                    key: 'play',
+                    label: 'Jugar',
+                    icon: (
+                      <Play
+                        aria-hidden="true"
+                        className="text-default-500"
+                        size={18}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+            {
+              key: 'visibility',
+              label: isPublic ? 'Despublicar' : 'Publicar',
+              icon: isPublic ? (
                 <Lock
                   aria-hidden="true"
                   className="text-default-500"
@@ -199,31 +222,47 @@ function Actions(props: ActionProps): JSX.Element {
                   className="text-default-500"
                   size={18}
                 />
-              )
-            }
-          >
-            {isPublic ? 'Despublicar' : 'Publicar'}
-          </DropdownItem>
-          <DropdownItem
-            key="edit"
-            startContent={
-              <Pencil
-                aria-hidden="true"
-                className="text-default-500"
-                size={18}
-              />
-            }
-          >
-            Editar
-          </DropdownItem>
-          <DropdownItem
-            key="delete"
-            className="text-danger data-[hover=true]:bg-danger-50 data-[hover=true]:text-danger"
-            color="danger"
-            startContent={<Trash2 aria-hidden="true" size={18} />}
-          >
-            Eliminar
-          </DropdownItem>
+              ),
+            },
+            {
+              key: 'edit',
+              label: 'Editar',
+              icon: (
+                <Pencil
+                  aria-hidden="true"
+                  className="text-default-500"
+                  size={18}
+                />
+              ),
+            },
+            {
+              key: 'delete',
+              label: 'Eliminar',
+              icon: <Trash2 aria-hidden="true" size={18} />,
+              isDanger: true,
+            },
+          ]}
+          onAction={handleAction}
+        >
+          {(item: {
+            key: string
+            label: string
+            icon: JSX.Element
+            isDanger?: boolean
+          }) => (
+            <DropdownItem
+              key={item.key}
+              className={
+                item.isDanger
+                  ? 'text-danger data-[hover=true]:bg-danger-50 data-[hover=true]:text-danger'
+                  : undefined
+              }
+              color={item.isDanger ? 'danger' : 'default'}
+              startContent={item.icon}
+            >
+              {item.label}
+            </DropdownItem>
+          )}
         </DropdownMenu>
       </Dropdown>
 
