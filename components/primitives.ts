@@ -53,11 +53,11 @@ export const subtitle = tv({
 })
 
 export const display = tv({
-  base: 'font-bold text-balance text-foreground tracking-[-0.035em] leading-[1.02] text-[clamp(2.4rem,8.4vw,3.75rem)]',
+  base: 'font-bold text-balance text-foreground text-[clamp(2.4rem,8.4vw,3.75rem)] tracking-[-0.035em] leading-[1.02]',
 })
 
 export const sectionTitle = tv({
-  base: 'font-bold text-balance text-foreground tracking-[-0.025em] leading-[1.08] text-[clamp(1.8rem,5.4vw,2.5rem)]',
+  base: 'font-bold text-balance text-foreground text-[clamp(1.8rem,5.4vw,2.5rem)] tracking-[-0.025em] leading-[1.08]',
 })
 
 export const lead = tv({
