@@ -1,27 +1,27 @@
-import { Ref, useEffect, useState } from "react";
+import { Ref, useEffect, useState } from 'react'
 
 export function useIntersection<T extends HTMLElement>(
-  callback: () => void,
+  callback: () => void
 ): [Ref<T>] {
-  const [element, setElement] = useState<HTMLElement>();
+  const [element, setElement] = useState<HTMLElement>()
 
   useEffect(() => {
-    if (!element) return;
+    if (!element) return
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) callback();
+        if (entries[0].isIntersecting) callback()
       },
       {
-        rootMargin: "100px",
+        rootMargin: '100px',
         threshold: 1,
-      },
-    );
+      }
+    )
 
-    observer.observe(element);
+    observer.observe(element)
 
-    return () => observer.unobserve(element);
-  }, [element, callback]);
+    return () => observer.unobserve(element)
+  }, [element, callback])
 
-  return [(el) => setElement(el!)];
+  return [(el) => setElement(el!)]
 }

@@ -1,23 +1,29 @@
 import { JSX } from 'react'
-import { Card, CardBody } from '@heroui/card'
-import { Divider } from '@heroui/divider'
+import { twMerge } from 'tailwind-merge'
 
 import { ListItemProps } from './types'
 
-function ListItem({ label, value, icon }: ListItemProps): JSX.Element {
+function ListItem({ label, value, icon, iconBg }: ListItemProps): JSX.Element {
   return (
-    <Card shadow="sm">
-      <CardBody className="flex flex-row items-center justify-evenly gap-4 my-1">
-        <div className="w-2/6 flex justify-center items-center">{icon}</div>
-        <Divider orientation="vertical" />
-        <div className="flex flex-col items-center justify-center w-4/6">
-          <span className="text-foreground-400 text-base font-semibold text-center ">
-            {label}
-          </span>
-          <span className="font-semibold text-xl">{value}</span>
+    <div className="flex items-center gap-3">
+      {icon && (
+        <div
+          aria-hidden="true"
+          className={twMerge(
+            'grid h-11 w-11 shrink-0 place-items-center rounded-full bg-default-100 text-ink',
+            iconBg
+          )}
+        >
+          {icon}
         </div>
-      </CardBody>
-    </Card>
+      )}
+      <div className="flex min-w-0 flex-col">
+        <dd className="m-0 text-[28px] font-extrabold leading-[1.05] tracking-[-0.03em] text-foreground">
+          {value}
+        </dd>
+        <dt className="text-sm leading-[1.2] text-default-600">{label}</dt>
+      </div>
+    </div>
   )
 }
 

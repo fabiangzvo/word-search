@@ -16,37 +16,48 @@ async function Dashboard(): Promise<JSX.Element> {
   const stats = await getPuzzleStats(session?.user?.id!)
 
   return (
-    <div className="min-h-[70vh]">
-      <div className="flex justify-between">
-        <h1 className="text-lg font-bold mb-6">
-          Hola {session?.user.name ?? '👋'}
+    <div className="mx-auto min-h-[70vh] w-full max-w-5xl">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-9 pt-6">
+        <h1 className="text-[clamp(2.25rem,7vw,3rem)] font-extrabold leading-none tracking-[-0.035em] text-foreground">
+          Hola, {session?.user.name ?? '👋'}
         </h1>
-        <Button as={Link} color="primary" href="/puzzle/create">
+        <Button
+          as={Link}
+          className="h-[46px] px-5 text-[15px] font-bold"
+          color="primary"
+          href="/puzzle/create"
+          radius="md"
+          size="lg"
+        >
           Crear sopa de letras
         </Button>
       </div>
-      <div className="mb-6 mt-4">
+      <div className="pb-10">
         <StatList
           list={[
             {
               label: 'Creadas',
               value: stats.totalPuzzles,
-              icon: <Puzzle className="text-default-500" size={32} />,
+              icon: <Puzzle size={21} />,
+              iconBg: 'bg-pastel-yellow',
             },
             {
               label: 'Publicadas',
               value: stats.publicPuzzles,
-              icon: <Globe className="text-default-500" size={32} />,
+              icon: <Globe size={21} />,
+              iconBg: 'bg-pastel-pink',
             },
             {
               label: 'Jugadas',
               value: stats.gamesPlayed,
-              icon: <Gamepad2 className="text-default-500" size={32} />,
+              icon: <Gamepad2 size={21} />,
+              iconBg: 'bg-pastel-mint',
             },
             {
               label: 'Ganadas',
               value: stats.gamesWon,
-              icon: <Crown className="text-default-500" size={32} />,
+              icon: <Crown size={21} />,
+              iconBg: 'bg-pastel-sky',
             },
           ]}
         />

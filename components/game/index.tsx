@@ -119,7 +119,7 @@ export default function Game(props: GameProps): JSX.Element {
   }, [socket, gameId, data?.user?.id, router])
 
   const checkWord = useCallback(
-    (cells: Cell): void => {
+    (cells: Cell): boolean => {
       const selectedWord = cells
         .map(([row, col]) => puzzle.matrix[row][col])
         .join('')
@@ -151,9 +151,12 @@ export default function Game(props: GameProps): JSX.Element {
               setShowConfetti(false)
             }, 3000)
           }
-          break
+
+          return true
         }
       }
+
+      return false
     },
     [
       puzzle,
@@ -169,6 +172,7 @@ export default function Game(props: GameProps): JSX.Element {
     <div className="flex gap-6 max-xl:flex-col max-xl:items-center justify-center w-full lg:w-fit">
       <BoardGrid
         checkWord={checkWord}
+        className="w-[min(88vw,600px)] xl:shrink-0"
         foundCells={state.foundCells}
         grid={puzzle.matrix}
       />

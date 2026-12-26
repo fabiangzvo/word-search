@@ -15,7 +15,9 @@ export function useSocket(): {
       setIsLoading(false)
       console.info('established connection')
     })
-    sock.on('error', (e) => console.error('error trying connect with backend', e))
+    sock.on('error', (e) =>
+      console.error('error trying connect with backend', e)
+    )
 
     setSocket(sock)
 

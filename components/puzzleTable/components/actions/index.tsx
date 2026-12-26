@@ -1,15 +1,29 @@
-import { JSX, useCallback } from 'react'
-import { Trash2, Lock, LockOpen, PenLine } from 'lucide-react'
-import { toast } from 'react-toastify'
-import { Tooltip } from '@heroui/tooltip'
-import { Button } from '@heroui/button'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+'use client'
 
-import ConfirmDialog from '@components/confirmDialog'
+import { JSX, Key, useCallback, useState } from 'react'
+import {
+  Button,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  useDisclosure,
+} from '@heroui/react'
+import { Globe, Lock, MoreVertical, Pencil, Play, Trash2 } from 'lucide-react'
+import { toast } from 'react-toastify'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import copy from 'copy-to-clipboard'
+
 import { removePuzzle } from '@lib/queries/puzzle'
 import { updateVisibility } from '@lib/actions/puzzle'
 import { INotification } from '@/types/notification'
+import { type IGameClient } from '@/types/game'
 
 import type { ActionProps } from './types'
 
@@ -17,13 +31,57 @@ function Actions(props: ActionProps): JSX.Element {
   const { isPublic, puzzleId, title, refreshData } = props
 
   const router = useRouter()
+  const session = useSession()
+  const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure()
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  const handlePlay = useCallback(async () => {
+    const notification: INotification = {
+      message:
+        'El enlace del juego se ha copiado al portapapeles. ¡Compártelo con tus amigos y empieza a jugar!',
+      settings: { type: 'success', position: 'top-right' },
+    }
+
+    try {
+      if (session.status === 'unauthenticated') return router.push('/login')
+
+      const response = await fetch('/api/game', {
+        method: 'POST',
+        body: JSON.stringify({
+          puzzle: puzzleId,
+          owner: session.data?.user.id ?? '',
+        }),
+      })
+
+      if (!response.ok && response.status !== 201)
+        throw new Error("Couldn't create game")
+
+      const game: IGameClient = await response.json()
+      const isCopied = copy(`${window.location.origin}/puzzle/${game._id}`)
+
+      if (!isCopied)
+        notification.message =
+          '¡Comparte la diversión! Copia esta URL y envíala a tus amigos para que se unan al juego.'
+
+      toast(notification.message, notification.settings)
+      router.push(`/puzzle/${game._id}`)
+
+      return
+    } catch (e) {
+      console.error(e)
+      notification.settings.type = 'error'
+      notification.message = 'No se ha podido iniciar el juego.'
+    }
+
+    toast(notification.message, notification.settings)
+  }, [puzzleId, router, session])
 
   const handleDelete = useCallback(async () => {
+    setIsDeleting(true)
+
     const notification: INotification = {
       message: 'Sopa de letras eliminada correctamente.',
-      settings: {
-        type: 'success',
-      },
+      settings: { type: 'success' },
     }
 
     try {
@@ -40,20 +98,21 @@ function Actions(props: ActionProps): JSX.Element {
       notification.message =
         'Ha ocurrido un error y no se ha podido eliminar la sopa de letras.'
       notification.settings.type = 'error'
+    } finally {
+      setIsDeleting(false)
+      onClose()
     }
 
     refreshData()
     router.refresh()
 
     toast(notification.message, notification.settings)
-  }, [refreshData, router])
+  }, [puzzleId, refreshData, router, onClose])
 
   const handleVisibility = useCallback(async () => {
     const notification: INotification = {
       message: '',
-      settings: {
-        type: 'success',
-      },
+      settings: { type: 'success' },
     }
 
     try {
@@ -75,46 +134,131 @@ function Actions(props: ActionProps): JSX.Element {
     toast(notification.message, notification.settings)
   }, [puzzleId, isPublic, refreshData, router])
 
+  const handleAction = useCallback(
+    (key: Key) => {
+      switch (key) {
+        case 'play':
+          void handlePlay()
+          break
+        case 'visibility':
+          void handleVisibility()
+          break
+        case 'edit':
+          router.push(`/puzzle/${puzzleId}/edit`)
+          break
+        case 'delete':
+          onOpen()
+          break
+      }
+    },
+    [handlePlay, handleVisibility, onOpen, puzzleId, router]
+  )
+
   return (
-    <div className="flex items-center gap-2">
-      <Tooltip content={isPublic ? 'Despublicar' : 'Publicar'}>
-        <Button
-          isIconOnly
-          color="primary"
-          variant="light"
-          onPress={handleVisibility}
+    <>
+      <Dropdown placement="bottom-end" radius="lg">
+        <DropdownTrigger>
+          <Button
+            isIconOnly
+            aria-label={`Acciones de ${title}`}
+            className="text-default-600 data-[hover=true]:bg-primary-100 data-[hover=true]:text-primary-700 data-[open=true]:bg-primary-100 data-[open=true]:text-primary-700 dark:data-[hover=true]:bg-primary/20 dark:data-[hover=true]:text-primary-300 dark:data-[open=true]:bg-primary/20 dark:data-[open=true]:text-primary-300"
+            radius="md"
+            variant="light"
+          >
+            <MoreVertical aria-hidden="true" size={20} />
+          </Button>
+        </DropdownTrigger>
+        <DropdownMenu
+          aria-label={`Acciones de ${title}`}
+          className="w-44"
+          itemClasses={{
+            base: 'rounded-[10px] h-10 gap-2.5 data-[hover=true]:bg-primary-100 data-[hover=true]:text-primary-700 dark:data-[hover=true]:bg-primary/20 dark:data-[hover=true]:text-primary-300',
+          }}
+          onAction={handleAction}
         >
-          {isPublic ? (
-            <Lock className="text-default-600" size={20} />
-          ) : (
-            <LockOpen className="text-default-400" size={20} />
+          <DropdownItem
+            key="play"
+            startContent={
+              <Play aria-hidden="true" className="text-default-500" size={18} />
+            }
+          >
+            Jugar
+          </DropdownItem>
+          <DropdownItem
+            key="visibility"
+            startContent={
+              isPublic ? (
+                <Lock
+                  aria-hidden="true"
+                  className="text-default-500"
+                  size={18}
+                />
+              ) : (
+                <Globe
+                  aria-hidden="true"
+                  className="text-default-500"
+                  size={18}
+                />
+              )
+            }
+          >
+            {isPublic ? 'Despublicar' : 'Publicar'}
+          </DropdownItem>
+          <DropdownItem
+            key="edit"
+            startContent={
+              <Pencil
+                aria-hidden="true"
+                className="text-default-500"
+                size={18}
+              />
+            }
+          >
+            Editar
+          </DropdownItem>
+          <DropdownItem
+            key="delete"
+            className="text-danger data-[hover=true]:bg-danger-50 data-[hover=true]:text-danger"
+            color="danger"
+            startContent={<Trash2 aria-hidden="true" size={18} />}
+          >
+            Eliminar
+          </DropdownItem>
+        </DropdownMenu>
+      </Dropdown>
+
+      <Modal backdrop="blur" isOpen={isOpen} onOpenChange={onOpenChange}>
+        <ModalContent>
+          {(onModalClose) => (
+            <>
+              <ModalHeader>{title}</ModalHeader>
+              <ModalBody>
+                <p>¿Eliminar «{title}»? No se puede deshacer.</p>
+              </ModalBody>
+              <ModalFooter>
+                <Button
+                  className="font-semibold"
+                  color="primary"
+                  isDisabled={isDeleting}
+                  variant="flat"
+                  onPress={onModalClose}
+                >
+                  Conservar
+                </Button>
+                <Button
+                  className="font-semibold"
+                  color="danger"
+                  isLoading={isDeleting}
+                  onPress={handleDelete}
+                >
+                  Eliminar
+                </Button>
+              </ModalFooter>
+            </>
           )}
-        </Button>
-      </Tooltip>
-      <Tooltip content="Editar">
-        <Button
-          isIconOnly
-          as={Link}
-          color="warning"
-          href={`/puzzle/${puzzleId}/edit`}
-          variant="light"
-        >
-          <PenLine size={20} />
-        </Button>
-      </Tooltip>
-      <ConfirmDialog
-        buttonLabel={<Trash2 size={20} />}
-        color="danger"
-        confirmColor="danger"
-        confirmLabel="Eliminar"
-        confirmVariant="solid"
-        description="¿Estás seguro de que deseas eliminar esta sopa de letras?"
-        handleConfirm={handleDelete}
-        title={title}
-        tooltip="Eliminar"
-        variant="light"
-      />
-    </div>
+        </ModalContent>
+      </Modal>
+    </>
   )
 }
 

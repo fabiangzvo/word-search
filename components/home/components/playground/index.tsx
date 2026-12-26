@@ -1,14 +1,15 @@
 'use client'
 
-import { type JSX } from 'react'
+import { useCallback, useMemo, type JSX } from 'react'
 import { Button } from '@heroui/button'
 import { Lightbulb, RefreshCw } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 
+import WordSearchBoard from '@components/wordSearchBoard'
+import type { GridPoint } from '@/types/wordGrid'
 import { GAME_MESSAGES, SECTION_IDS } from '@components/home/constants'
 import { usePlayground } from '@components/home/components/playgroundProvider'
 
-import Board from './components/board'
 import ProgressHeader from './components/progressHeader'
 import SettingsBar from './components/settingsBar'
 import WordChips from './components/wordChips'
@@ -19,6 +20,21 @@ export default function Playground({
 }: PlaygroundProps): JSX.Element {
   const game = usePlayground()
   const { settings, board, foundIndexes, totalWords, isCompleted } = game
+  const { submitSelection } = game
+
+  const found = useMemo(
+    () =>
+      foundIndexes.map((index) => ({
+        points: board.placements[index].points,
+        colorIndex: index,
+      })),
+    [foundIndexes, board]
+  )
+
+  const onSubmit = useCallback(
+    (points: GridPoint[]) => submitSelection(points).status !== 'wrong',
+    [submitSelection]
+  )
 
   return (
     <section
@@ -45,15 +61,16 @@ export default function Playground({
         }
         total={totalWords}
       />
-      <Board
+      <WordSearchBoard
         key={game.sessionId}
-        board={board}
-        foundIndexes={foundIndexes}
+        celebrate={isCompleted}
+        disabled={isCompleted}
+        found={found}
         hint={game.hint}
-        isCompleted={isCompleted}
+        letters={board.letters}
         onAnnounce={game.announce}
         onStart={game.markStarted}
-        onSubmit={game.submitSelection}
+        onSubmit={onSubmit}
       />
       <WordChips
         foundIndexes={foundIndexes}

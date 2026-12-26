@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { Difficult } from '@/types/puzzle'
-import type { GeneratedBoard, GridPoint, RandomFn } from '@/types/wordGrid'
+import type {
+  GeneratedBoard,
+  GridPoint,
+  HintRequest,
+  RandomFn,
+} from '@/types/wordGrid'
 import {
   CUSTOM_THEME_ID,
   GAME_MESSAGES,
@@ -27,12 +32,6 @@ export interface CustomPuzzle {
   words: string[]
   cols: number
   rows: number
-}
-
-export interface HintRequest {
-  point: GridPoint
-  /** Changes on every request so asking twice for the same hint re-triggers it. */
-  nonce: number
 }
 
 export type SubmitResult =

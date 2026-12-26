@@ -10,7 +10,7 @@ import {
 } from 'react'
 
 import type { BoardGeometry, GridPoint } from '@/types/wordGrid'
-import { GAME_MESSAGES } from '@components/home/constants'
+import { BOARD_MESSAGES } from '@components/wordSearchBoard/constants'
 import { getCellAt } from '@utils/boardGeometry'
 import { getLinePoints, isInsideBoard, isSamePoint } from '@utils/wordGrid'
 
@@ -142,7 +142,7 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
       dragging.current = false
 
       if (!moved.current || !anchor.current)
-        return onAnnounce(GAME_MESSAGES.tapLastLetter)
+        return onAnnounce(BOARD_MESSAGES.tapLastLetter)
 
       const point = pointAt(event, true)
 
@@ -179,7 +179,7 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
             getLinePoints(anchor.current, cursorRef.current, cols, rows)
           )
 
-        return onAnnounce(GAME_MESSAGES.cursorAt(letterAt(cursorRef.current)))
+        return onAnnounce(BOARD_MESSAGES.cursorAt(letterAt(cursorRef.current)))
       }
 
       if (event.key === 'Escape') return clear()
@@ -190,7 +190,7 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
       if (anchor.current) return finish(cursorRef.current)
 
       begin(cursorRef.current)
-      onAnnounce(GAME_MESSAGES.startedAt(letterAt(cursorRef.current)))
+      onAnnounce(BOARD_MESSAGES.startedAt(letterAt(cursorRef.current)))
     },
     [cols, rows, letters, disabled, clear, finish, begin, onAnnounce]
   )

@@ -4,10 +4,21 @@ import { SearchIcon } from 'lucide-react'
 
 interface SearchInputProps {
   variant?: InputProps['variant']
+  placeholder?: string
+  ariaLabel?: string
+  className?: string
   handleSearch: (value: string) => Promise<void> | void
+  onValueChange?: (value: string) => void
 }
 
-function SearchInput({ variant, handleSearch }: SearchInputProps): JSX.Element {
+function SearchInput({
+  variant,
+  placeholder = 'Buscar...',
+  ariaLabel = 'Search',
+  className,
+  handleSearch,
+  onValueChange,
+}: SearchInputProps): JSX.Element {
   const handleKeyDown = useCallback(
     async (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key !== 'Enter') return
@@ -21,21 +32,30 @@ function SearchInput({ variant, handleSearch }: SearchInputProps): JSX.Element {
   return (
     <Input
       isClearable
-      aria-label="Search"
+      aria-label={ariaLabel}
+      className={className}
       classNames={{
         inputWrapper:
-          'dark:bg-opacity-10 hover:bg-opacity-20 dark:group-data-[focus=true]:bg-opacity-10 dark:group-data-[hover=true]:bg-opacity-30 group-data-[focus=true]:border-default-500',
+          'h-11 border-2 border-divider bg-content1 shadow-none hover:border-default-300 group-data-[focus=true]:border-primary',
         input: 'text-sm',
         clearButton: 'text-default-600',
       }}
       labelPlacement="outside"
-      placeholder="Buscar..."
+      placeholder={placeholder}
+      radius="md"
       startContent={
-        <SearchIcon className="text-base text-default-400 pointer-events-none flex-shrink-0" />
+        <SearchIcon
+          className="pointer-events-none flex-shrink-0 text-default-500"
+          size={18}
+        />
       }
       variant={variant}
-      onClear={async () => await handleSearch('')}
+      onClear={async () => {
+        onValueChange?.('')
+        await handleSearch('')
+      }}
       onKeyDown={handleKeyDown}
+      onValueChange={onValueChange}
     />
   )
 }

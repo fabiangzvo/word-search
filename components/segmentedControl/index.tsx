@@ -9,20 +9,39 @@ import type { SegmentedControlProps } from './types'
 export default function SegmentedControl<T extends string>(
   props: SegmentedControlProps<T>
 ): JSX.Element {
-  const { label, options, value, onChange, className } = props
+  const {
+    label,
+    options,
+    value,
+    onChange,
+    className,
+    hideLabel = false,
+    size = 'md',
+  } = props
   const id = useId()
+
+  const isSmall = size === 'sm'
 
   return (
     <div className={className}>
       <span
-        className="mb-1.5 block text-[15px] leading-tight text-default-600"
+        className={
+          hideLabel
+            ? 'sr-only'
+            : 'mb-1.5 block text-[15px] leading-tight text-default-600'
+        }
         id={id}
       >
         {label}
       </span>
       <div
         aria-labelledby={id}
-        className="flex h-12 gap-0.5 rounded-large border-2 border-default-300 bg-content1 p-[3px]"
+        className={twMerge(
+          'flex gap-0.5 border-2 border-divider bg-content1 p-[3px]',
+          isSmall
+            ? 'h-11 rounded-medium'
+            : 'h-12 rounded-large border-default-300'
+        )}
         role="radiogroup"
       >
         {options.map((option) => (
@@ -37,8 +56,11 @@ export default function SegmentedControl<T extends string>(
             />
             <span
               className={twMerge(
-                'flex h-full items-center justify-center rounded-[9px] px-3 font-medium text-default-600 transition-colors',
-                'hover:text-foreground peer-checked:bg-primary/15 peer-checked:text-primary-700 dark:peer-checked:text-primary-300',
+                'flex h-full items-center justify-center whitespace-nowrap font-medium text-default-600 transition-colors',
+                isSmall
+                  ? 'rounded-small px-3 text-sm peer-checked:font-bold'
+                  : 'rounded-[9px] px-3',
+                'hover:text-foreground peer-checked:bg-primary-100 peer-checked:text-primary-700 dark:peer-checked:bg-primary/20 dark:peer-checked:text-primary-300',
                 'peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus'
               )}
             >

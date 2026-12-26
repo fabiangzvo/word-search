@@ -71,3 +71,15 @@ export interface Capsule {
   originX: number
   originY: number
 }
+
+export interface HintRequest {
+  point: GridPoint
+  /** Changes on every request so asking twice for the same hint re-triggers it. */
+  nonce: number
+}
+
+export interface FoundWord {
+  points: GridPoint[]
+  /** Index into the highlight palette. */
+  colorIndex: number
+}

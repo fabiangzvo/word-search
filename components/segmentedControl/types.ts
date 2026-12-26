@@ -9,4 +9,6 @@ export interface SegmentedControlProps<T extends string> {
   value: T
   onChange: (value: T) => void
   className?: string
+  hideLabel?: boolean
+  size?: 'md' | 'sm'
 }

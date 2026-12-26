@@ -1,7 +1,7 @@
 import { type JSX } from 'react'
 import { twMerge } from 'tailwind-merge'
 
-import { getWordColor } from '@components/home/constants'
+import { getWordColor } from '@components/wordSearchBoard/constants'
 
 import type { ProgressHeaderProps } from './types'
 

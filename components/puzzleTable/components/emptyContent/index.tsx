@@ -1,12 +1,21 @@
 import { JSX } from 'react'
-import { Link } from '@heroui/link'
 
-function EmptyContent(): JSX.Element {
+interface EmptyContentProps {
+  hasFilters?: boolean
+}
+
+function EmptyContent({ hasFilters = false }: EmptyContentProps): JSX.Element {
   return (
-    <p className="text-gray-500">
-      No hay sopas de letras creadas por ti, puedes crear una ó&nbsp;
-      <Link href="/explore">explorar</Link> las que la comunidad ha compartido.
-    </p>
+    <div className="py-6">
+      <p className="text-base font-bold text-foreground">
+        {hasFilters ? 'Ninguna sopa coincide' : 'Aún no tienes sopas de letras'}
+      </p>
+      <p className="mt-1 text-sm text-default-600">
+        {hasFilters
+          ? 'Prueba con otro nombre o cambia el nivel.'
+          : 'Crea la primera con el botón de arriba.'}
+      </p>
+    </div>
   )
 }
 

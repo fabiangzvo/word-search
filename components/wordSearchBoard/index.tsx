@@ -12,7 +12,6 @@ import { motion, stagger, useAnimate, useReducedMotion } from 'framer-motion'
 import { twMerge } from 'tailwind-merge'
 
 import type { GridPoint } from '@/types/wordGrid'
-import { WORD_COLORS, getWordColor } from '@components/home/constants'
 import { useBoardSelection } from '@hooks/useBoardSelection'
 import {
   getBoardGeometry,
@@ -20,34 +19,48 @@ import {
   getCellCenter,
 } from '@utils/boardGeometry'
 
-import ConfettiBurst from '../confettiBurst'
-import type { BoardProps, BurstData } from './types'
+import ConfettiBurst from './components/confettiBurst'
+import { BOARD_MESSAGES, WORD_COLORS, getWordColor } from './constants'
+import type { BurstData, WordSearchBoardProps } from './types'
 
 const ALL_COLORS = WORD_COLORS.map(({ fill }) => fill)
 const LETTER_POP_MS = 400
 const OVERSHOOT_EASE = [0.34, 1.56, 0.64, 1] as const
 const WAVE_DURATION_S = 0.7
+const MAX_WIDTH_PX = 620
 
 type DelayOption = number | ((index: number, total: number) => number)
 
-export default function Board(props: BoardProps): JSX.Element {
+/** Interactive (or read-only) SVG word search board shared by the landing and the game. */
+export default function WordSearchBoard(
+  props: WordSearchBoardProps
+): JSX.Element {
   const {
-    board,
-    foundIndexes,
-    hint,
-    isCompleted,
+    letters,
+    found,
+    readOnly = false,
+    disabled = false,
+    celebrate = false,
+    hint = null,
+    className,
+    boardClassName,
     onStart,
     onSubmit,
     onAnnounce,
   } = props
-  const { cols, rows, letters, placements } = board
+
+  const rows = letters.length
+  const cols = letters[0]?.length ?? 0
 
   const geometry = useMemo(() => getBoardGeometry(cols, rows), [cols, rows])
   const svgRef = useRef<SVGSVGElement>(null)
   const burstId = useRef(0)
+  const initialFoundCount = useRef(found.length)
+  const previousFoundCount = useRef(found.length)
   const [scope, animate] = useAnimate<SVGGElement>()
   const reduceMotion = useReducedMotion()
   const [bursts, setBursts] = useState<BurstData[]>([])
+  const [liveMessage, setLiveMessage] = useState('')
 
   const cellIndex = useCallback(
     ({ col, row }: GridPoint): number => row * cols + col,
@@ -72,10 +85,7 @@ export default function Board(props: BoardProps): JSX.Element {
 
       animate(
         getLetterElements(points),
-        {
-          y: [0, -geometry.cell * 0.3, 0],
-          scale: [1, 1.2, 1],
-        },
+        { y: [0, -geometry.cell * 0.3, 0], scale: [1, 1.2, 1] },
         { duration: 0.38, ease: 'easeOut', delay }
       )
     },
@@ -120,21 +130,20 @@ export default function Board(props: BoardProps): JSX.Element {
     []
   )
 
+  const announce = useCallback(
+    (message: string) =>
+      onAnnounce ? onAnnounce(message) : setLiveMessage(message),
+    [onAnnounce]
+  )
+
   const handleSubmit = useCallback(
     (points: GridPoint[]) => {
-      const result = onSubmit(points)
-
-      if (result.status === 'wrong') return shake(points)
-      if (result.status !== 'found') return
-
-      const end = result.points[result.points.length - 1]
-      const { x, y } = getCellCenter(geometry, end)
-
-      addBurst(x, y, 14, 75, [getWordColor(result.index).fill])
-      hop(result.points, stagger(0.055))
+      if (onSubmit?.(points) === false) shake(points)
     },
-    [onSubmit, shake, geometry, addBurst, hop]
+    [onSubmit, shake]
   )
+
+  const noop = useCallback(() => undefined, [])
 
   const { selection, cursor, focusCell, handlers } = useBoardSelection({
     cols,
@@ -142,11 +151,27 @@ export default function Board(props: BoardProps): JSX.Element {
     letters,
     geometry,
     svgRef,
-    disabled: isCompleted,
-    onStart,
+    disabled,
+    onStart: onStart ?? noop,
     onSubmit: handleSubmit,
-    onAnnounce,
+    onAnnounce: announce,
   })
+
+  // Celebrate words found since the last render (own or from other players).
+  useEffect(() => {
+    if (found.length > previousFoundCount.current) {
+      found
+        .slice(previousFoundCount.current)
+        .forEach(({ points, colorIndex }) => {
+          const end = getCellCenter(geometry, points[points.length - 1])
+
+          addBurst(end.x, end.y, 14, 75, [getWordColor(colorIndex).fill])
+          hop(points, stagger(0.055))
+        })
+    }
+
+    previousFoundCount.current = found.length
+  }, [found, geometry, addBurst, hop])
 
   useEffect(() => {
     if (!hint) return
@@ -156,7 +181,7 @@ export default function Board(props: BoardProps): JSX.Element {
   }, [hint, focusCell, hop])
 
   useEffect(() => {
-    if (!isCompleted) return
+    if (!celebrate) return
 
     const timeout = setTimeout(() => {
       const all = Array.from({ length: cols * rows }, (_, i) => ({
@@ -174,7 +199,7 @@ export default function Board(props: BoardProps): JSX.Element {
     }, 600)
 
     return () => clearTimeout(timeout)
-  }, [isCompleted, cols, rows, geometry, hop, addBurst])
+  }, [celebrate, cols, rows, geometry, hop, addBurst])
 
   const selectedCells = useMemo(
     () => new Set(selection.map(cellIndex)),
@@ -191,17 +216,26 @@ export default function Board(props: BoardProps): JSX.Element {
 
   return (
     <div
-      className="mx-auto w-full"
-      style={{ maxWidth: Math.round((620 * geometry.width) / geometry.height) }}
+      className={twMerge('mx-auto w-full', className)}
+      style={{
+        maxWidth: Math.round((MAX_WIDTH_PX * geometry.width) / geometry.height),
+      }}
     >
       <svg
         ref={svgRef}
-        aria-label="Sopa de letras. Muévete con las flechas y pulsa Enter en la primera y la última letra de cada palabra."
-        className="block h-auto w-full cursor-pointer touch-none select-none overflow-visible rounded-3xl outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus"
-        role="application"
-        tabIndex={0}
+        aria-label={
+          readOnly ? BOARD_MESSAGES.ariaLabelReadOnly : BOARD_MESSAGES.ariaLabel
+        }
+        className={twMerge(
+          'block h-auto w-full touch-none select-none overflow-visible rounded-3xl outline-none',
+          !readOnly &&
+            'cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-focus',
+          boardClassName
+        )}
+        role={readOnly ? 'img' : 'application'}
+        tabIndex={readOnly ? undefined : 0}
         viewBox={`0 0 ${geometry.width} ${geometry.height}`}
-        {...handlers}
+        {...(readOnly ? {} : handlers)}
       >
         <rect
           className="fill-content1 stroke-default-200"
@@ -233,31 +267,31 @@ export default function Board(props: BoardProps): JSX.Element {
           ))}
         </g>
         <g className="pointer-events-none mix-blend-multiply dark:mix-blend-normal">
-          {foundIndexes.map((index) => {
-            const { points } = placements[index]
+          {found.map(({ points, colorIndex }, i) => {
             const capsule = getCapsule(
               geometry,
               points[0],
               points[points.length - 1]
             )
+            const animateIn = !reduceMotion && i >= initialFoundCount.current
 
             return (
               <g
-                key={index}
+                key={i}
                 transform={`translate(${capsule.originX} ${capsule.originY}) rotate(${capsule.rotation})`}
               >
                 <motion.g
                   animate={{ scaleX: 1 }}
                   initial={
-                    reduceMotion
-                      ? false
-                      : { scaleX: capsule.height / capsule.width }
+                    animateIn
+                      ? { scaleX: capsule.height / capsule.width }
+                      : false
                   }
                   style={{ originX: 0, originY: 0.5 }}
                   transition={{ duration: 0.42, ease: 'easeOut' }}
                 >
                   <rect
-                    className={getWordColor(index).fill}
+                    className={getWordColor(colorIndex).fill}
                     height={capsule.height}
                     rx={capsule.radius}
                     width={capsule.width}
@@ -327,6 +361,11 @@ export default function Board(props: BoardProps): JSX.Element {
           <ConfettiBurst key={burst.id} {...burst} onDone={removeBurst} />
         ))}
       </svg>
+      {!readOnly && !onAnnounce && (
+        <p aria-atomic="true" aria-live="polite" className="sr-only">
+          {liveMessage}
+        </p>
+      )}
     </div>
   )
 }

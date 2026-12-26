@@ -1,6 +1,6 @@
 import { type JSX } from 'react'
 
-import { getWordColor } from '@components/home/constants'
+import { getWordColor } from '@components/wordSearchBoard/constants'
 
 import type { LevelPreviewProps } from './types'
 
