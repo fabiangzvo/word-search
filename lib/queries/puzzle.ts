@@ -64,9 +64,11 @@ export async function updatePuzzle(
   puzzleId: string,
   game: UpdateQuery<IPuzzle>
 ): Promise<IPuzzleClient> {
-  game.categories = await upsertCategories(game.categories)
+  const payload: UpdateQuery<IPuzzle> = Array.isArray(game.categories)
+    ? { ...game, categories: await upsertCategories(game.categories) }
+    : game
 
-  const response = await Puzzle.findByIdAndUpdate(puzzleId, game, {
+  const response = await Puzzle.findByIdAndUpdate(puzzleId, payload, {
     new: true,
   })
 

@@ -49,5 +49,10 @@ export async function updateVisibility(
 ): Promise<boolean> {
   const puzzle = await updatePuzzle(gameId, { isPublic })
 
+  if (!puzzle) return false
+
+  revalidatePath('/dashboard')
+  revalidatePath('/explore')
+
   return puzzle.isPublic === isPublic
 }
