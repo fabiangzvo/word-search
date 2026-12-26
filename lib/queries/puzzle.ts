@@ -81,6 +81,7 @@ export async function getPaginatePuzzle<T>({
   page,
   pageSize,
   orderBy,
+  sort,
 }: PaginatePuzzle): Promise<PaginatePuzzleResponse<T>> {
   if (filters?.owner) filters.owner = new Types.ObjectId(filters.owner)
   if (filters?._id) filters.owner = new Types.ObjectId(filters._id)
@@ -103,7 +104,7 @@ export async function getPaginatePuzzle<T>({
       },
     ],
     orderBy,
-    sort: orderBy === 'createdAt' ? -1 : 1,
+    sort: sort ?? (orderBy === 'createdAt' ? -1 : 1),
   })
 
   return {

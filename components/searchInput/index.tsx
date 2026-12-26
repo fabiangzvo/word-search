@@ -1,12 +1,16 @@
 import { useCallback, type JSX } from 'react'
 import { Input, InputProps } from '@heroui/input'
 import { SearchIcon } from 'lucide-react'
+import { twMerge } from 'tailwind-merge'
 
 interface SearchInputProps {
   variant?: InputProps['variant']
   placeholder?: string
   ariaLabel?: string
   className?: string
+  value?: string
+  inputWrapperClassName?: string
+  inputClassName?: string
   handleSearch: (value: string) => Promise<void> | void
   onValueChange?: (value: string) => void
 }
@@ -16,6 +20,9 @@ function SearchInput({
   placeholder = 'Buscar...',
   ariaLabel = 'Search',
   className,
+  value,
+  inputWrapperClassName,
+  inputClassName,
   handleSearch,
   onValueChange,
 }: SearchInputProps): JSX.Element {
@@ -35,9 +42,11 @@ function SearchInput({
       aria-label={ariaLabel}
       className={className}
       classNames={{
-        inputWrapper:
+        inputWrapper: twMerge(
           'h-11 border-2 border-divider bg-content1 shadow-none hover:border-default-300 group-data-[focus=true]:border-primary',
-        input: 'text-sm',
+          inputWrapperClassName
+        ),
+        input: twMerge('text-sm', inputClassName),
         clearButton: 'text-default-600',
       }}
       labelPlacement="outside"
@@ -49,6 +58,8 @@ function SearchInput({
           size={18}
         />
       }
+      type="search"
+      value={value}
       variant={variant}
       onClear={async () => {
         onValueChange?.('')

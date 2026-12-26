@@ -8,4 +8,6 @@ export interface PuzzleListProps {
   hideOptions?: boolean
   isLoading?: boolean
   isFinished?: boolean
+  onLoadMore?: () => void
+  skeletonCount?: number
 }

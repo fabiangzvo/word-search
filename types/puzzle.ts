@@ -64,6 +64,7 @@ export interface PaginatePuzzle {
   pageSize: number
   projection?: ProjectionFields<IPuzzle>
   orderBy?: string
+  sort?: 1 | -1
 }
 
 export interface PaginatePuzzleResponse<T> extends PaginateResult<T> {
