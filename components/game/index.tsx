@@ -410,7 +410,11 @@ export default function Game(props: GameProps): JSX.Element {
 
       {showConfetti && <Confetti numberOfPieces={200} recycle={false} />}
       <WaitingRoom
+        colorIndexByUser={colorIndexByUser}
+        currentUserId={currentUserId}
+        gameId={gameId}
         isOpen={!state.startedAt}
+        puzzleTitle={puzzle.title}
         showStartButton={currentUserId === owner}
         users={state.users}
         onStartGame={() =>

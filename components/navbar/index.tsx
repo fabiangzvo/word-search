@@ -19,6 +19,7 @@ import { usePathname } from 'next/navigation'
 
 import { siteConfig } from '@config/site'
 import ThemeSwitch from '@components/themeSwitch'
+import InvitationsBell from '@components/invitationsBell'
 
 const loginButton = (
   <Button prefetch as={NextLink} color="primary" href="/login" variant="flat">
@@ -98,6 +99,11 @@ export default function Navbar(): JSX.Element {
         className="hidden sm:flex basis-1/5 sm:basis-full"
         justify="end"
       >
+        {session.status === 'authenticated' && (
+          <NavbarItem className="hidden md:flex">
+            <InvitationsBell />
+          </NavbarItem>
+        )}
         <NavbarItem className="hidden md:flex gap-2">
           <ThemeSwitch />
         </NavbarItem>
@@ -107,6 +113,7 @@ export default function Navbar(): JSX.Element {
       </NavbarContent>
 
       <NavbarContent className="md:hidden basis-1 pl-4" justify="end">
+        {session.status === 'authenticated' && <InvitationsBell />}
         <ThemeSwitch />
         <NavbarMenuToggle />
       </NavbarContent>
