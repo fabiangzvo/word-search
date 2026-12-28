@@ -445,7 +445,7 @@ export default function WordSearchBoard(
       }}
     >
       {!readOnly && (canZoom || selectedWord) && (
-        <div className="mb-2.5 flex min-h-[34px] items-center justify-between gap-2">
+        <div className="mb-2.5 flex min-h-[34px] items-center justify-between gap-2 sm:hidden">
           <div className="flex min-w-0 items-center gap-1.5">
             {selectedWord && (
               <span
