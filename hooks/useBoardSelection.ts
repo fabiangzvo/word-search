@@ -21,6 +21,8 @@ const ARROW_STEPS: Record<string, readonly [number, number]> = {
   ArrowRight: [1, 0],
 }
 
+const TAP_MOVE_THRESHOLD_PX = 8
+
 export interface UseBoardSelectionOptions {
   cols: number
   rows: number
@@ -28,6 +30,8 @@ export interface UseBoardSelectionOptions {
   geometry: BoardGeometry
   svgRef: RefObject<SVGSVGElement | null>
   disabled?: boolean
+  /** When true, dragging scrolls the parent container and selection uses tap-tap only. */
+  tapOnly?: boolean
   onStart: () => void
   onSubmit: (points: GridPoint[]) => void
   onAnnounce: (message: string) => void
@@ -45,6 +49,7 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
     geometry,
     svgRef,
     disabled = false,
+    tapOnly = false,
     onStart,
     onSubmit,
     onAnnounce,
@@ -58,6 +63,9 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
   const cursorRef = useRef<GridPoint>({ col: 0, row: 0 })
   const dragging = useRef(false)
   const moved = useRef(false)
+  const pendingTap = useRef<{ x: number; y: number; point: GridPoint } | null>(
+    null
+  )
 
   const clear = useCallback(() => {
     anchor.current = null
@@ -111,6 +119,12 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
 
       setCursor(null)
 
+      if (tapOnly) {
+        pendingTap.current = { x: event.clientX, y: event.clientY, point }
+
+        return
+      }
+
       if (anchor.current) return finish(point)
 
       dragging.current = true
@@ -118,11 +132,24 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
       event.currentTarget.setPointerCapture(event.pointerId)
       begin(point)
     },
-    [disabled, pointAt, finish, begin]
+    [disabled, pointAt, tapOnly, finish, begin]
   )
 
   const onPointerMove = useCallback(
     (event: PointerEvent<SVGSVGElement>) => {
+      if (tapOnly) {
+        if (!pendingTap.current) return
+
+        const dx = event.clientX - pendingTap.current.x
+        const dy = event.clientY - pendingTap.current.y
+
+        if (Math.hypot(dx, dy) > TAP_MOVE_THRESHOLD_PX) {
+          pendingTap.current = null
+        }
+
+        return
+      }
+
       if (!dragging.current || !anchor.current) return
 
       const point = pointAt(event, true)
@@ -132,11 +159,25 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
 
       setSelection(getLinePoints(anchor.current, point, cols, rows))
     },
-    [pointAt, cols, rows]
+    [tapOnly, pointAt, cols, rows]
   )
 
   const onPointerUp = useCallback(
     (event: PointerEvent<SVGSVGElement>) => {
+      if (tapOnly) {
+        const tap = pendingTap.current
+
+        pendingTap.current = null
+        if (!tap) return
+
+        if (anchor.current) return finish(tap.point)
+
+        begin(tap.point)
+        onAnnounce(BOARD_MESSAGES.tapLastLetter)
+
+        return
+      }
+
       if (!dragging.current) return
 
       dragging.current = false
@@ -149,13 +190,19 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
       if (point) finish(point)
       else clear()
     },
-    [pointAt, finish, clear, onAnnounce]
+    [tapOnly, pointAt, finish, begin, clear, onAnnounce]
   )
 
   const onPointerCancel = useCallback(() => {
+    if (tapOnly) {
+      pendingTap.current = null
+
+      return
+    }
+
     dragging.current = false
     clear()
-  }, [clear])
+  }, [tapOnly, clear])
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<SVGSVGElement>) => {
@@ -207,6 +254,7 @@ export function useBoardSelection(options: UseBoardSelectionOptions) {
     selection,
     cursor,
     focusCell,
+    clearSelection: clear,
     handlers: {
       onPointerDown,
       onPointerMove,
