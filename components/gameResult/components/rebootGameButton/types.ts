@@ -1,3 +1,3 @@
 export interface RebootGameProps {
-  gameId: string
+  puzzleId: string
 }

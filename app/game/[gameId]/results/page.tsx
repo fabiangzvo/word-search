@@ -183,7 +183,7 @@ async function Results({ params }: GameProps): Promise<JSX.Element> {
       )}
 
       <div className="flex flex-wrap justify-center gap-2.5">
-        <RebootGameButton gameId={gameId} />
+        <RebootGameButton puzzleId={game.puzzle._id} />
         <NextLink
           className="inline-flex h-[50px] items-center justify-center rounded-medium bg-primary-100 px-7 text-base font-bold text-primary-700 transition-colors hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"
           href="/explore"

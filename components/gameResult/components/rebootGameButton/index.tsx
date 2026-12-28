@@ -1,22 +1,56 @@
 'use client'
 
-import { JSX, useState } from 'react'
+import { type JSX, useCallback, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
 import { Button } from '@heroui/button'
-import { rebootGame } from '@lib/actions/game'
+import { toast } from 'react-toastify'
 
-import { RebootGameProps } from './types'
+import { type IGameClient } from '@/types/game'
 
-function RebootGameButton({ gameId }: RebootGameProps): JSX.Element {
+import { type RebootGameProps } from './types'
+
+function RebootGameButton({ puzzleId }: RebootGameProps): JSX.Element {
+  const router = useRouter()
+  const session = useSession()
   const [isLoading, setIsLoading] = useState(false)
 
-  const handleReboot = async () => {
+  const handlePlayAgain = useCallback(async () => {
+    if (session.status === 'unauthenticated') {
+      router.push('/login')
+
+      return
+    }
+
     setIsLoading(true)
     try {
-      await rebootGame(gameId)
-    } finally {
+      const response = await fetch('/api/game', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          puzzle: puzzleId,
+          owner: session.data?.user.id ?? '',
+        }),
+      })
+
+      if (!response.ok && response.status !== 201) {
+        throw new Error("Couldn't create game")
+      }
+
+      const game: IGameClient = await response.json()
+
+      router.push(`/puzzle/${game._id}`)
+    } catch (error) {
+      console.error(error)
+      toast('No se ha podido crear la nueva partida.', {
+        type: 'error',
+        position: 'top-right',
+      })
       setIsLoading(false)
     }
-  }
+  }, [puzzleId, router, session.data?.user.id, session.status])
 
   return (
     <Button
@@ -24,7 +58,7 @@ function RebootGameButton({ gameId }: RebootGameProps): JSX.Element {
       color="primary"
       isLoading={isLoading}
       radius="md"
-      onPress={handleReboot}
+      onPress={handlePlayAgain}
     >
       Jugar otra vez
     </Button>
