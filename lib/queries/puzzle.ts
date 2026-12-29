@@ -1,6 +1,7 @@
 'use server'
 
 import { UpdateQuery, Types } from 'mongoose'
+import { revalidatePath } from 'next/cache'
 
 import Puzzle from '@lib/models/puzzle'
 import { paginate } from '@utils/paginate'
@@ -64,6 +65,8 @@ export async function updatePuzzle(
   puzzleId: string,
   game: UpdateQuery<IPuzzle>
 ): Promise<IPuzzleClient> {
+  await mongooseConnect()
+
   const payload: UpdateQuery<IPuzzle> = Array.isArray(game.categories)
     ? { ...game, categories: await upsertCategories(game.categories) }
     : game
@@ -71,6 +74,12 @@ export async function updatePuzzle(
   const response = await Puzzle.findByIdAndUpdate(puzzleId, payload, {
     new: true,
   })
+
+  if (response) {
+    revalidatePath('/dashboard')
+    revalidatePath('/explore')
+    revalidatePath(`/puzzle/${puzzleId}/detail`)
+  }
 
   return response?.toJSON({
     flattenObjectIds: true,

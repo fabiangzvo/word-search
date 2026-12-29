@@ -29,6 +29,7 @@ export function ConfirmationTab(props: ConfirmationTabProps): JSX.Element {
     matrix = [],
     regenerateBoard,
     isUpdate,
+    isSubmitting = false,
   } = props
 
   const [showAnswers, setShowAnswers] = useState(true)
@@ -202,6 +203,7 @@ export function ConfirmationTab(props: ConfirmationTabProps): JSX.Element {
               secondaryButtonClassName,
               'h-[50px] px-[30px] text-base'
             )}
+            isDisabled={isSubmitting}
             radius="md"
             variant="flat"
             onPress={handleBack}
@@ -211,6 +213,8 @@ export function ConfirmationTab(props: ConfirmationTabProps): JSX.Element {
           <Button
             className="h-[50px] px-[30px] text-base font-bold"
             color="primary"
+            isDisabled={isSubmitting}
+            isLoading={isSubmitting}
             radius="md"
             type="submit"
           >

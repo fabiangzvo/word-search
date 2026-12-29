@@ -1,6 +1,6 @@
 'use client'
 
-import { type JSX, useState, useCallback } from 'react'
+import { type JSX, useState, useCallback, useRef } from 'react'
 import { Form } from '@heroui/form'
 import { useForm, useFieldArray, type SubmitHandler } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -16,6 +16,7 @@ import {
   type FormCreatePuzzleType,
 } from '@lib/schemas/puzzle'
 import { createPuzzle } from '@lib/actions/puzzle'
+import { updatePuzzle } from '@lib/queries/puzzle'
 import { INotification } from '@/types/notification'
 import Stepper from '@components/stepper'
 import { GenerateQuestions } from '@lib/gemini'
@@ -27,7 +28,6 @@ import { BasicInfoTab } from './components/basicInfoTab'
 import { ConfirmationTab } from './components/confirmationTab'
 import { constants } from './constants'
 import { PuzzleFormProps } from './types'
-import { updatePuzzle } from '@lib/queries/puzzle'
 
 export function PuzzleForm({
   defaultValues,
@@ -35,13 +35,14 @@ export function PuzzleForm({
 }: PuzzleFormProps): JSX.Element {
   const [selected, setSelected] = useState('main')
   const [isLeft, setIsLeft] = useState(false)
+  const submittingRef = useRef(false)
 
   const session = useSession()
   const router = useRouter()
 
   const {
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
     control,
     register,
     trigger,
@@ -65,41 +66,57 @@ export function PuzzleForm({
   })
 
   const onSubmit: SubmitHandler<FormCreatePuzzleType> = async (data) => {
+    if (submittingRef.current) return
+
+    submittingRef.current = true
     let response: IPuzzleClient | null = null
     const notification: INotification = {
       message: 'No se ha podido crear la sopa de letras',
       settings: { type: 'error', position: 'top-right' },
     }
 
-    if (puzzleId) {
-      if (_isEqual(defaultValues, data))
-        return toast('No hay informacion para actualizar', {
-          ...notification.settings,
-          type: 'warning',
+    try {
+      if (puzzleId) {
+        if (_isEqual(defaultValues, data)) {
+          toast('No hay informacion para actualizar', {
+            ...notification.settings,
+            type: 'warning',
+          })
+
+          return
+        }
+
+        response = await updatePuzzle(puzzleId, {
+          ...data,
+          cols: data.numberOfRows,
         })
 
-      response = await updatePuzzle(puzzleId, data)
+        notification.message = 'Sopa de letras actualizada!'
+      } else {
+        response = await createPuzzle(data, session.data?.user?.id ?? '')
 
-      notification.message = 'Sopa de letras actualizada!'
-    } else {
-      response = await createPuzzle(data, session.data?.user?.id ?? '')
+        notification.message = 'Sopa de letras creada!'
+      }
 
-      notification.message = 'Sopa de letras creada!'
+      if (!response) {
+        toast(
+          !puzzleId
+            ? notification.message
+            : 'No se ha podido actualizar la sopa de letras',
+          notification.settings
+        )
+
+        return
+      }
+
+      notification.settings.type = 'success'
+
+      toast(notification.message, notification.settings)
+
+      router.push('/dashboard')
+    } finally {
+      submittingRef.current = false
     }
-
-    if (!response)
-      return toast(
-        !puzzleId
-          ? notification.message
-          : 'No se ha podido actualizar la sopa de letras',
-        notification.settings
-      )
-
-    notification.settings.type = 'success'
-
-    toast(notification.message, notification.settings)
-
-    router.push('/dashboard')
   }
 
   const onCreateQuestions = useCallback(async () => {
@@ -269,6 +286,7 @@ export function PuzzleForm({
                   setSelected('edit')
                   setIsLeft(true)
                 }}
+                isSubmitting={isSubmitting}
                 isUpdate={!!puzzleId}
                 matrix={puzzleData.matrix}
                 numberOfQuestions={puzzleData.numberOfQuestions}

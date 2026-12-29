@@ -62,7 +62,7 @@ export default function PuzzleDetailView(
           <h1 className="text-balance break-words text-[clamp(2.125rem,7vw,3rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground">
             {title}
           </h1>
-          <p className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 text-sm text-default-600">
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 text-sm text-default-600">
             <Chip
               classNames={{
                 base: isPublic
@@ -79,7 +79,7 @@ export default function PuzzleDetailView(
               Creada por{' '}
               <strong className="text-foreground">{ownerName}</strong>
             </span>
-          </p>
+          </div>
         </div>
         <div className="mt-5 flex shrink-0 items-center justify-center gap-2 md:absolute md:right-0 md:top-6 md:mt-0">
           <PlayButton puzzleId={id} />

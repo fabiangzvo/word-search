@@ -13,4 +13,5 @@ export interface ConfirmationTabProps {
   matrix: FormCreatePuzzleType['matrix']
   regenerateBoard: () => void
   isUpdate: boolean
+  isSubmitting?: boolean
 }

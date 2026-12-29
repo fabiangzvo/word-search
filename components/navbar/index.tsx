@@ -31,6 +31,7 @@ export default function Navbar(): JSX.Element {
   const session = useSession()
   const pathname = usePathname()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const isAuthenticated = session.status === 'authenticated'
   const showLandingItems =
     session.status === 'unauthenticated' && pathname === '/'
 
@@ -50,7 +51,12 @@ export default function Navbar(): JSX.Element {
     () =>
       siteConfig.navItems
         .slice(1)
-        .filter((item) => !item.landingOnly || showLandingItems)
+        .filter((item) => {
+          if (item.landingOnly && !showLandingItems) return false
+          if (item.authOnly && !isAuthenticated) return false
+
+          return true
+        })
         .map((item) => (
           <NavbarItem key={item.href}>
             <NextLink
@@ -67,7 +73,7 @@ export default function Navbar(): JSX.Element {
             </NextLink>
           </NavbarItem>
         )),
-    [closeMenu, showLandingItems]
+    [closeMenu, showLandingItems, isAuthenticated]
   )
 
   return (
@@ -79,10 +85,7 @@ export default function Navbar(): JSX.Element {
     >
       <NavbarContent className="basis-1/5 sm:basis-full" justify="start">
         <NavbarBrand as="li" className="gap-3 max-w-fit">
-          <NextLink
-            className="flex justify-start items-center gap-1"
-            href={session.data?.user.id ? '/dashboard' : '/'}
-          >
+          <NextLink className="flex justify-start items-center gap-1" href="/">
             <Image
               alt="BrainWord Logo"
               height={50}

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { PuzzleForm } from '@components/puzzleForm'
 import { getDetailPuzzle } from '@lib/queries/puzzle'
+import mongooseConnect from '@lib/db'
 
 interface EditPuzzleProps {
   params: Promise<{ id: string }>
@@ -13,6 +14,7 @@ export default async function EditPuzzle({
 }: EditPuzzleProps): Promise<JSX.Element> {
   const { id } = await params
 
+  await mongooseConnect()
   const puzzle = await getDetailPuzzle(id)
 
   if (!puzzle) notFound()
@@ -28,7 +30,7 @@ export default async function EditPuzzle({
           difficult: puzzle.difficult,
           numberOfQuestions: puzzle.questions.length,
           categories: puzzle.categories.map((category) => category.name),
-          numberOfRows: puzzle.matrix.length,
+          numberOfRows: puzzle.cols || puzzle.matrix.length,
           description: puzzle.description,
           questions: puzzle.questions.map((question) => ({
             label: question.label,

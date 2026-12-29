@@ -14,6 +14,11 @@ export const siteConfig = {
       href: '/explore',
     },
     {
+      label: 'Dashboard',
+      href: '/dashboard',
+      authOnly: true,
+    },
+    {
       label: 'Niveles',
       href: '/#niveles',
       landingOnly: true,
