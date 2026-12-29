@@ -14,6 +14,7 @@ const gameSchema = new Schema<IGame>(
       ],
       required: true,
     },
+    matrix: { type: [[String]], required: false },
     startedAt: { type: Date, required: false },
     finishedAt: { type: Date, required: false },
     responses: {

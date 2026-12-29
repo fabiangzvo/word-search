@@ -16,6 +16,10 @@ async function PuzzleGame({ params }: PuzzleGameProps): Promise<JSX.Element> {
   if (!game) notFound()
   if (game?.finishedAt) redirect(`/game/${game._id}/results`)
 
+  const puzzleWithGameMatrix = game.matrix?.length
+    ? { ...game.puzzle, matrix: game.matrix }
+    : game.puzzle
+
   return (
     <div className="mx-auto w-full max-w-[1100px] pb-10 pt-4">
       <h1 className="mb-3 break-words text-left text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-foreground max-sm:text-[23px]">
@@ -25,7 +29,7 @@ async function PuzzleGame({ params }: PuzzleGameProps): Promise<JSX.Element> {
         finishedAt={game.finishedAt}
         gameId={game._id}
         owner={game.owner}
-        puzzle={game.puzzle}
+        puzzle={puzzleWithGameMatrix}
         responses={game.responses}
         startedAt={game.startedAt}
         users={game.users}

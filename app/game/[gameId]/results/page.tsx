@@ -49,7 +49,11 @@ async function Results({ params }: GameProps): Promise<JSX.Element> {
   if (!game) notFound()
 
   const currentUserId = session?.user?.id
-  const cols = game.puzzle.cols || game.puzzle.matrix?.length || 0
+  const cols =
+    game.matrix?.[0]?.length ||
+    game.puzzle.cols ||
+    game.puzzle.matrix?.length ||
+    0
   const totalQuestions = game.puzzle.questions.length
   const elapsed = dayjs.duration(
     Math.max(0, dayjs(game.finishedAt).diff(game.startedAt))

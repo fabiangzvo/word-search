@@ -13,6 +13,7 @@ interface Response {
 export interface IGame extends Document {
   puzzle: Types.ObjectId
   users: { user: Types.ObjectId; color: string }[]
+  matrix?: string[][]
   startedAt: Date
   finishedAt: Date
   responses: Response[]
@@ -23,12 +24,14 @@ export interface IGame extends Document {
 export interface InsertGame {
   puzzle: string
   owner: string
+  matrix?: string[][]
 }
 
 export interface IGameClient {
   _id: string
   puzzle: string
   users: string[]
+  matrix?: string[][]
   startedAt: Date
   finishedAt: Date
   responses: { user: string; question: string }[]
@@ -39,6 +42,7 @@ export interface IGameDetailClient {
   _id: string
   puzzle: IPuzzleDetail
   users: { user: IUserDetail; color: number }[]
+  matrix?: string[][]
   startedAt: Date
   finishedAt: Date
   responses: {
