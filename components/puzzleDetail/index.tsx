@@ -138,10 +138,11 @@ export default function PuzzleDetailView(
             <li key={category}>
               <Chip
                 classNames={{
-                  base: 'h-auto rounded-[14px] border-2 border-divider bg-transparent px-3 py-1',
-                  content: 'px-0 text-sm text-foreground',
+                  base: 'h-auto rounded-[14px] border-0 bg-primary-100 px-3 py-1 dark:bg-primary/20',
+                  content:
+                    'px-0 text-sm font-semibold text-primary-700 dark:text-primary-300',
                 }}
-                variant="bordered"
+                variant="flat"
               >
                 {category}
               </Chip>
