@@ -24,6 +24,7 @@ import {
   WORD_COLORS,
   getWordColor,
 } from '@components/wordSearchBoard/constants'
+import { type GameMode } from '@/types/game'
 import { IUserActive } from '@/types/user'
 
 import WaitingRoom from './components/waitingRoom'
@@ -62,10 +63,13 @@ export default function Game(props: GameProps): JSX.Element {
     winner,
     gameId,
     owner,
+    mode = 'word',
   } = props
 
   const [showConfetti, setShowConfetti] = useState<boolean>(false)
   const [showClue, setShowClue] = useState<boolean>(false)
+  const [gameMode, setGameMode] = useState<GameMode>(mode)
+  const [isUpdatingMode, setIsUpdatingMode] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState<string>(HINT_MESSAGE)
   const [state, dispatch] = useReducer(puzzleReducer, {
     finishedAt,
@@ -150,8 +154,25 @@ export default function Game(props: GameProps): JSX.Element {
       )
     }
 
-    const handleStartGame = (date: Date) =>
+    const handleStartGame = async (date: Date) => {
+      if (currentUserId !== owner) {
+        try {
+          const response = await fetch(`/api/game/${gameId}`, {
+            cache: 'no-store',
+          })
+
+          if (response.ok) {
+            const data: { mode?: GameMode } = await response.json()
+
+            if (data.mode) setGameMode(data.mode)
+          }
+        } catch (error) {
+          console.error(error)
+        }
+      }
+
       dispatch({ type: Actions.SET_STARTED_AT, payload: date })
+    }
 
     const handleGameOver = () => router.push(`/game/${gameId}/results`)
 
@@ -182,7 +203,41 @@ export default function Game(props: GameProps): JSX.Element {
       socket.off('start-game', handleStartGame)
       socket.off('game-over', handleGameOver)
     }
-  }, [socket, gameId, currentUserId, router])
+  }, [socket, gameId, currentUserId, owner, router])
+
+  const handleModeChange = useCallback(
+    async (nextMode: GameMode) => {
+      if (nextMode === gameMode) return
+
+      const previousMode = gameMode
+
+      setGameMode(nextMode)
+      setIsUpdatingMode(true)
+      try {
+        const response = await fetch(`/api/game/${gameId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: nextMode }),
+        })
+
+        if (!response.ok) {
+          const data = await response.json().catch(() => null)
+
+          throw new Error(data?.error ?? 'No se pudo cambiar el modo')
+        }
+      } catch (error) {
+        setGameMode(previousMode)
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : 'No se pudo cambiar el modo de juego'
+        )
+      } finally {
+        setIsUpdatingMode(false)
+      }
+    },
+    [gameId, gameMode]
+  )
 
   const { colorIndexByUser, wordCounts, boardColorIndices } = useMemo(() => {
     const colorMap = new Map<string, number>()
@@ -295,6 +350,8 @@ export default function Game(props: GameProps): JSX.Element {
   const foundCount = state.foundWords.length
   const totalQuestions = puzzle.questions.length
   const myFoundCount = currentUserId ? (wordCounts.get(currentUserId) ?? 0) : 0
+  const isClueMode = gameMode === 'clue'
+  const displaysClue = isClueMode || showClue
 
   return (
     <div className="w-full text-center">
@@ -307,12 +364,12 @@ export default function Game(props: GameProps): JSX.Element {
           <strong
             className={twMerge(
               'font-extrabold text-foreground',
-              showClue
+              displaysClue
                 ? 'text-balance text-[clamp(1.4375rem,4.6vw,1.875rem)] leading-[1.2] tracking-[-0.025em]'
                 : 'break-words text-[clamp(2.375rem,9vw,3.75rem)] leading-[1.05] tracking-[-0.045em]'
             )}
           >
-            {showClue ? currentQuestion.label : currentQuestion.answer}
+            {displaysClue ? currentQuestion.label : currentQuestion.answer}
           </strong>
         ) : (
           <strong className="text-[clamp(2.375rem,9vw,3.75rem)] font-extrabold leading-[1.05] tracking-[-0.045em] text-foreground">
@@ -323,21 +380,23 @@ export default function Game(props: GameProps): JSX.Element {
 
       <div className="mb-6 mt-1 flex flex-wrap justify-center gap-2">
         {currentQuestion ? (
-          <Button
-            className="bg-primary-100 font-bold text-primary-700 hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"
-            radius="md"
-            startContent={
-              showClue ? (
-                <CaseSensitive aria-hidden="true" size={18} />
-              ) : (
-                <Lightbulb aria-hidden="true" size={18} />
-              )
-            }
-            variant="flat"
-            onPress={() => setShowClue((prev) => !prev)}
-          >
-            {showClue ? 'Ver palabra' : 'Ver pista'}
-          </Button>
+          !isClueMode && (
+            <Button
+              className="bg-primary-100 font-bold text-primary-700 hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"
+              radius="md"
+              startContent={
+                showClue ? (
+                  <CaseSensitive aria-hidden="true" size={18} />
+                ) : (
+                  <Lightbulb aria-hidden="true" size={18} />
+                )
+              }
+              variant="flat"
+              onPress={() => setShowClue((prev) => !prev)}
+            >
+              {showClue ? 'Ver palabra' : 'Ver pista'}
+            </Button>
+          )
         ) : (
           <Button
             className="bg-primary-100 font-bold text-primary-700 hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"
@@ -414,9 +473,12 @@ export default function Game(props: GameProps): JSX.Element {
         currentUserId={currentUserId}
         gameId={gameId}
         isOpen={!state.startedAt}
+        isUpdatingMode={isUpdatingMode}
+        mode={gameMode}
         puzzleTitle={puzzle.title}
         showStartButton={currentUserId === owner}
         users={state.users}
+        onModeChange={handleModeChange}
         onStartGame={() =>
           socket?.emit('start-game', JSON.stringify({ gameId }))
         }

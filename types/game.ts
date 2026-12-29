@@ -10,10 +10,18 @@ interface Response {
   question: Types.ObjectId
 }
 
+export type GameMode = 'word' | 'clue'
+
+export enum GameModeEnum {
+  word = 'Palabra',
+  clue = 'Pista',
+}
+
 export interface IGame extends Document {
   puzzle: Types.ObjectId
   users: { user: Types.ObjectId; color: string }[]
   matrix?: string[][]
+  mode: GameMode
   startedAt: Date
   finishedAt: Date
   responses: Response[]
@@ -25,6 +33,7 @@ export interface InsertGame {
   puzzle: string
   owner: string
   matrix?: string[][]
+  mode?: GameMode
 }
 
 export interface IGameClient {
@@ -32,6 +41,7 @@ export interface IGameClient {
   puzzle: string
   users: string[]
   matrix?: string[][]
+  mode?: GameMode
   startedAt: Date
   finishedAt: Date
   responses: { user: string; question: string }[]
@@ -43,6 +53,7 @@ export interface IGameDetailClient {
   puzzle: IPuzzleDetail
   users: { user: IUserDetail; color: number }[]
   matrix?: string[][]
+  mode?: GameMode
   startedAt: Date
   finishedAt: Date
   responses: {

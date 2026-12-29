@@ -1,6 +1,6 @@
 import mongoose, { Schema, type Model } from 'mongoose'
 
-import { type IGame } from '@/types/game'
+import { GameModeEnum, type IGame } from '@/types/game'
 
 const gameSchema = new Schema<IGame>(
   {
@@ -15,6 +15,12 @@ const gameSchema = new Schema<IGame>(
       required: true,
     },
     matrix: { type: [[String]], required: false },
+    mode: {
+      type: String,
+      enum: Object.keys(GameModeEnum),
+      default: 'word',
+      required: true,
+    },
     startedAt: { type: Date, required: false },
     finishedAt: { type: Date, required: false },
     responses: {

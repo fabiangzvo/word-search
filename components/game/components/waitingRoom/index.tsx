@@ -3,15 +3,30 @@
 import { type JSX, useCallback, useMemo, useState } from 'react'
 import { Modal, ModalBody, ModalContent } from '@heroui/modal'
 import { Button } from '@heroui/button'
+import { Chip } from '@heroui/chip'
 import { twMerge } from 'tailwind-merge'
 
+import SegmentedControl from '@components/segmentedControl'
 import { getWordColor } from '@components/wordSearchBoard/constants'
+import { type GameMode, GameModeEnum } from '@/types/game'
 import { type IUserSearchResult } from '@/types/invitation'
 
 import InvitePlayers from './components/invitePlayers'
 import { type WaitingRoomProps } from './types'
 
 const MAX_PLAYERS = 8
+
+const GAME_MODE_OPTIONS = (Object.keys(GameModeEnum) as GameMode[]).map(
+  (value) => ({
+    value,
+    label: GameModeEnum[value],
+  })
+)
+
+const GAME_MODE_DESCRIPTION: Record<GameMode, string> = {
+  word: 'Se muestra la palabra exacta para buscarla en el tablero.',
+  clue: 'Se muestra la pregunta; descubre la respuesta y encuéntrala.',
+}
 
 interface SeatItem {
   id: string
@@ -25,6 +40,9 @@ function WaitingRoomModal(props: WaitingRoomProps): JSX.Element {
   const {
     gameId,
     puzzleTitle,
+    mode,
+    isUpdatingMode = false,
+    onModeChange,
     currentUserId,
     colorIndexByUser,
     isOpen,
@@ -105,7 +123,7 @@ function WaitingRoomModal(props: WaitingRoomProps): JSX.Element {
             </p>
           </div>
 
-          {showStartButton && (
+          {showStartButton ? (
             <>
               <InvitePlayers
                 gameId={gameId}
@@ -113,8 +131,40 @@ function WaitingRoomModal(props: WaitingRoomProps): JSX.Element {
                 joinedUserIds={joinedUserIds}
                 onInvited={handleInvited}
               />
+              <div className="mt-5 text-left">
+                <h3 className="mb-2 text-[20px] font-bold leading-[1.2] tracking-[-0.01em] text-foreground">
+                  Modo de juego
+                </h3>
+                <SegmentedControl
+                  hideLabel
+                  label="Modo de juego"
+                  options={GAME_MODE_OPTIONS}
+                  size="sm"
+                  value={mode}
+                  onChange={onModeChange}
+                />
+                <p className="mt-2 text-xs text-default-500">
+                  {GAME_MODE_DESCRIPTION[mode]}
+                </p>
+              </div>
               <hr className="my-6 border-0 border-t border-divider" />
             </>
+          ) : (
+            <div className="mt-4 flex items-center gap-2">
+              <Chip
+                classNames={{
+                  base: 'h-7 rounded-[10px] bg-primary-100 px-2.5 text-primary-700 dark:bg-primary/20 dark:text-primary-300',
+                  content: 'px-0 text-[13px] font-semibold',
+                }}
+                size="sm"
+                variant="flat"
+              >
+                Modo: {GameModeEnum[mode]}
+              </Chip>
+              <span className="text-xs text-default-500">
+                {GAME_MODE_DESCRIPTION[mode]}
+              </span>
+            </div>
           )}
 
           <div
@@ -181,6 +231,7 @@ function WaitingRoomModal(props: WaitingRoomProps): JSX.Element {
             <Button
               className="mt-6 h-[52px] w-full rounded-[14px] text-[17px] font-bold"
               color="primary"
+              isDisabled={isUpdatingMode}
               onPress={onStartGame}
             >
               Comenzar partida
