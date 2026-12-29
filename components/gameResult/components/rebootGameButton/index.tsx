@@ -5,12 +5,18 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Button } from '@heroui/button'
 import { toast } from 'react-toastify'
+import { twMerge } from 'tailwind-merge'
 
 import { type IGameClient } from '@/types/game'
 
 import { type RebootGameProps } from './types'
 
-function RebootGameButton({ puzzleId }: RebootGameProps): JSX.Element {
+function RebootGameButton({
+  puzzleId,
+  className,
+  size,
+  variant,
+}: RebootGameProps): JSX.Element {
   const router = useRouter()
   const session = useSession()
   const [isLoading, setIsLoading] = useState(false)
@@ -54,10 +60,12 @@ function RebootGameButton({ puzzleId }: RebootGameProps): JSX.Element {
 
   return (
     <Button
-      className="h-[50px] px-7 text-base font-bold"
+      className={twMerge('h-[50px] px-7 text-base font-bold', className)}
       color="primary"
       isLoading={isLoading}
       radius="md"
+      size={size}
+      variant={variant}
       onPress={handlePlayAgain}
     >
       Jugar otra vez

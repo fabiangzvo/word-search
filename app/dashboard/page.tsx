@@ -1,7 +1,6 @@
 import { type JSX } from 'react'
-import { Button } from '@heroui/button'
-import { Link } from '@heroui/link'
-import { Puzzle, Globe, Gamepad2, Crown } from 'lucide-react'
+import NextLink from 'next/link'
+import { Puzzle, Globe, Gamepad2, Crown, History } from 'lucide-react'
 
 import { getSession } from '@lib/session'
 import { getPuzzleStats } from '@lib/queries/puzzle'
@@ -21,16 +20,13 @@ async function Dashboard(): Promise<JSX.Element> {
         <h1 className="text-[clamp(2.25rem,7vw,3rem)] font-extrabold leading-none tracking-[-0.035em] text-foreground">
           Hola, {session?.user.name ?? '👋'}
         </h1>
-        <Button
-          as={Link}
-          className="h-[46px] px-5 text-[15px] font-bold"
-          color="primary"
-          href="/puzzle/create"
-          radius="md"
-          size="lg"
+        <NextLink
+          className="inline-flex h-[46px] items-center justify-center gap-2 rounded-medium border-2 border-primary bg-transparent px-5 text-[15px] font-bold text-primary transition-colors hover:bg-primary-50 dark:hover:bg-primary/10"
+          href="/history"
         >
-          Crear sopa de letras
-        </Button>
+          <History aria-hidden="true" size={18} />
+          Historial
+        </NextLink>
       </div>
       <div className="pb-10">
         <StatList

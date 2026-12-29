@@ -70,3 +70,50 @@ export type Player = IUserActive & {
   foundWords?: number
   initialName?: string
 }
+
+export type GameHistoryResultFilter = 'all' | 'won' | 'lost'
+export type GameHistoryModeFilter = 'all' | GameMode
+
+export interface IGameHistoryItem {
+  _id: string
+  puzzleId: string
+  puzzleTitle: string
+  difficult: IPuzzleDetail['difficult']
+  mode: GameMode
+  startedAt: string | null
+  finishedAt: string
+  durationMs: number | null
+  playersCount: number
+  myWordsCount: number
+  totalWords: number
+  position: number
+  isWinner: boolean
+}
+
+export interface IGameHistoryStats {
+  totalFinished: number
+  totalWon: number
+  winRate: number
+  totalWordsFound: number
+  totalDurationMs: number
+  avgDurationMs: number | null
+  bestWinDurationMs: number | null
+  bestWordsInGame: number
+  favoriteDifficulty: IPuzzleDetail['difficult'] | null
+  favoriteMode: GameMode | null
+}
+
+export interface PaginatedGameHistoryParams {
+  userId: string
+  search?: string
+  result?: GameHistoryResultFilter
+  mode?: GameHistoryModeFilter
+  page: number
+  pageSize: number
+}
+
+export interface PaginatedGameHistoryResponse {
+  data: IGameHistoryItem[]
+  total: number
+  pages: number
+}

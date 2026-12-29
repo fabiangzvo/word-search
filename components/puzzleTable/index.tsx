@@ -2,6 +2,8 @@
 
 import { JSX, useCallback, useEffect, useReducer, useRef } from 'react'
 import useSWR from 'swr'
+import NextLink from 'next/link'
+import { Button } from '@heroui/button'
 
 import SearchInput from '@components/searchInput'
 import SegmentedControl from '@components/segmentedControl'
@@ -111,9 +113,21 @@ function PuzzleTable({ userId }: PuzzleTableProps): JSX.Element {
 
   return (
     <section className="mb-8 border-t border-divider pb-7 pt-10">
-      <h2 className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-foreground">
-        Tus sopas de letras
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-foreground">
+          Tus sopas de letras
+        </h2>
+        <Button
+          as={NextLink}
+          className="h-[46px] px-5 text-[15px] font-bold"
+          color="primary"
+          href="/puzzle/create"
+          radius="md"
+          size="lg"
+        >
+          Crear sopa de letras
+        </Button>
+      </div>
       <div className="mb-2 mt-5 flex flex-wrap gap-2.5">
         <SegmentedControl
           hideLabel
