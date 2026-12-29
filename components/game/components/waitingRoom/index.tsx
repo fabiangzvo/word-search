@@ -125,13 +125,7 @@ function WaitingRoomModal(props: WaitingRoomProps): JSX.Element {
 
           {showStartButton ? (
             <>
-              <InvitePlayers
-                gameId={gameId}
-                invitedUsers={invitedUsers}
-                joinedUserIds={joinedUserIds}
-                onInvited={handleInvited}
-              />
-              <div className="mt-5 text-left">
+              <div className="mt-6 text-left">
                 <h3 className="mb-2 text-[20px] font-bold leading-[1.2] tracking-[-0.01em] text-foreground">
                   Modo de juego
                 </h3>
@@ -147,6 +141,12 @@ function WaitingRoomModal(props: WaitingRoomProps): JSX.Element {
                   {GAME_MODE_DESCRIPTION[mode]}
                 </p>
               </div>
+              <InvitePlayers
+                gameId={gameId}
+                invitedUsers={invitedUsers}
+                joinedUserIds={joinedUserIds}
+                onInvited={handleInvited}
+              />
               <hr className="my-6 border-0 border-t border-divider" />
             </>
           ) : (
