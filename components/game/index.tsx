@@ -16,7 +16,7 @@ import { useSession } from 'next-auth/react'
 import { toast } from 'react-toastify'
 import { useRouter } from 'next/navigation'
 import { Button } from '@heroui/button'
-import { CaseSensitive, Lightbulb } from 'lucide-react'
+import { Lightbulb } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 
 import { useSocket } from '@hooks/useSocket'
@@ -31,9 +31,10 @@ import WaitingRoom from './components/waitingRoom'
 import BoardGrid from './components/board'
 import PlayerList from './components/playerList'
 import { GameProps, Actions } from './types'
-import { puzzleReducer } from './utils'
+import { getMaskedAnswer, getMaxHints, puzzleReducer } from './utils'
 
 const HINT_MESSAGE = 'Arrastra, o toca la primera y la última letra.'
+const SOLO_AUTO_HINT_DELAY_MS = 60_000
 
 function normalizeAnswer(value: string): string {
   return value
@@ -64,12 +65,15 @@ export default function Game(props: GameProps): JSX.Element {
     gameId,
     owner,
     mode = 'word',
+    hints = [],
   } = props
 
   const [showConfetti, setShowConfetti] = useState<boolean>(false)
-  const [showClue, setShowClue] = useState<boolean>(false)
   const [gameMode, setGameMode] = useState<GameMode>(mode)
   const [isUpdatingMode, setIsUpdatingMode] = useState<boolean>(false)
+  const [isRequestingHint, setIsRequestingHint] = useState<boolean>(false)
+  const [revealedHints, setRevealedHints] = useState<Record<string, string>>({})
+  const [autoRevealedIds, setAutoRevealedIds] = useState<string[]>([])
   const [statusMessage, setStatusMessage] = useState<string>(HINT_MESSAGE)
   const [state, dispatch] = useReducer(puzzleReducer, {
     finishedAt,
@@ -317,7 +321,6 @@ export default function Game(props: GameProps): JSX.Element {
               })
             )
 
-            setShowClue(false)
             setStatusMessage(
               state.foundWords.length + 1 < puzzle.questions.length
                 ? `¡Bien! Encontraste «${answer}».`
@@ -351,7 +354,99 @@ export default function Game(props: GameProps): JSX.Element {
   const totalQuestions = puzzle.questions.length
   const myFoundCount = currentUserId ? (wordCounts.get(currentUserId) ?? 0) : 0
   const isClueMode = gameMode === 'clue'
-  const displaysClue = isClueMode || showClue
+  const maxHints = getMaxHints(totalQuestions)
+  const hintsUsedCount = Object.keys(revealedHints).length
+  const hintsLeft = Math.max(0, maxHints - hintsUsedCount)
+  const currentQuestionId = currentQuestion?._id ?? ''
+  const currentMaskedHint = currentQuestionId
+    ? (revealedHints[currentQuestionId] ??
+      (autoRevealedIds.includes(currentQuestionId)
+        ? getMaskedAnswer(currentQuestion?.answer ?? '')
+        : null))
+    : null
+
+  // Hydrate this player's previously used hints from MongoDB so reloads keep state.
+  useEffect(() => {
+    if (!currentUserId || hints.length === 0) return
+
+    const hydrated: Record<string, string> = {}
+
+    hints.forEach((hint) => {
+      if (String(hint.user) !== currentUserId) return
+
+      const questionId = String(hint.question)
+      const question = puzzle.questions.find(
+        (item) => String(item._id) === questionId
+      )
+
+      if (question) {
+        hydrated[questionId] = getMaskedAnswer(question.answer)
+      }
+    })
+
+    if (Object.keys(hydrated).length > 0) {
+      setRevealedHints((prev) => ({ ...hydrated, ...prev }))
+    }
+  }, [currentUserId, hints, puzzle.questions])
+
+  // Solo fallback: auto-reveal masked hint after 60s without consuming a hint.
+  useEffect(() => {
+    if (
+      !isClueMode ||
+      !state.startedAt ||
+      state.users.length !== 1 ||
+      !currentQuestionId ||
+      currentMaskedHint
+    ) {
+      return
+    }
+
+    const timer = setTimeout(() => {
+      setAutoRevealedIds((prev) =>
+        prev.includes(currentQuestionId) ? prev : [...prev, currentQuestionId]
+      )
+    }, SOLO_AUTO_HINT_DELAY_MS)
+
+    return () => clearTimeout(timer)
+  }, [
+    isClueMode,
+    state.startedAt,
+    state.users.length,
+    currentQuestionId,
+    currentMaskedHint,
+  ])
+
+  const handleUseHint = useCallback(async () => {
+    if (!isClueMode || !currentQuestionId || hintsLeft <= 0 || isRequestingHint)
+      return
+
+    setIsRequestingHint(true)
+    try {
+      const response = await fetch(`/api/game/${gameId}/hint`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionId: currentQuestionId }),
+      })
+      const payload = await response.json().catch(() => null)
+
+      if (!response.ok) {
+        throw new Error(payload?.error ?? 'No se pudo obtener la pista')
+      }
+
+      if (payload?.maskedAnswer) {
+        setRevealedHints((prev) => ({
+          ...prev,
+          [currentQuestionId]: payload.maskedAnswer,
+        }))
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'No se pudo obtener la pista'
+      )
+    } finally {
+      setIsRequestingHint(false)
+    }
+  }, [isClueMode, currentQuestionId, hintsLeft, isRequestingHint, gameId])
 
   return (
     <div className="w-full text-center">
@@ -364,12 +459,12 @@ export default function Game(props: GameProps): JSX.Element {
           <strong
             className={twMerge(
               'font-extrabold text-foreground',
-              displaysClue
+              isClueMode
                 ? 'text-balance text-[clamp(1.4375rem,4.6vw,1.875rem)] leading-[1.2] tracking-[-0.025em]'
                 : 'break-words text-[clamp(2.375rem,9vw,3.75rem)] leading-[1.05] tracking-[-0.045em]'
             )}
           >
-            {displaysClue ? currentQuestion.label : currentQuestion.answer}
+            {isClueMode ? currentQuestion.label : currentQuestion.answer}
           </strong>
         ) : (
           <strong className="text-[clamp(2.375rem,9vw,3.75rem)] font-extrabold leading-[1.05] tracking-[-0.045em] text-foreground">
@@ -380,23 +475,32 @@ export default function Game(props: GameProps): JSX.Element {
 
       <div className="mb-6 mt-1 flex flex-wrap justify-center gap-2">
         {currentQuestion ? (
-          !isClueMode && (
-            <Button
-              className="bg-primary-100 font-bold text-primary-700 hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"
-              radius="md"
-              startContent={
-                showClue ? (
-                  <CaseSensitive aria-hidden="true" size={18} />
-                ) : (
-                  <Lightbulb aria-hidden="true" size={18} />
-                )
-              }
-              variant="flat"
-              onPress={() => setShowClue((prev) => !prev)}
+          isClueMode &&
+          (currentMaskedHint ? (
+            <span
+              aria-label={`Pista: ${currentMaskedHint}`}
+              className="inline-flex h-10 items-center rounded-medium bg-primary-100 px-4 font-mono text-lg font-extrabold tracking-[0.18em] text-primary-700 dark:bg-primary/20 dark:text-primary-300"
             >
-              {showClue ? 'Ver palabra' : 'Ver pista'}
-            </Button>
-          )
+              {currentMaskedHint}
+            </span>
+          ) : (
+            hintsLeft > 0 && (
+              <Button
+                className="bg-primary-100 font-bold text-primary-700 hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"
+                isLoading={isRequestingHint}
+                radius="md"
+                startContent={
+                  !isRequestingHint ? (
+                    <Lightbulb aria-hidden="true" size={18} />
+                  ) : undefined
+                }
+                variant="flat"
+                onPress={handleUseHint}
+              >
+                Pista ({hintsLeft})
+              </Button>
+            )
+          ))
         ) : (
           <Button
             className="bg-primary-100 font-bold text-primary-700 hover:bg-primary-200 dark:bg-primary/20 dark:text-primary-300"

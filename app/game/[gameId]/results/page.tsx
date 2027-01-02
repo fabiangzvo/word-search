@@ -70,11 +70,23 @@ async function Results({ params }: GameProps): Promise<JSX.Element> {
     {}
   )
 
+  const hintsByUser = (game.hints ?? []).reduce<Record<string, number>>(
+    (acc, item) => {
+      acc[item.user] = (acc[item.user] || 0) + 1
+
+      return acc
+    },
+    {}
+  )
+
+  const showHintsUsed = game.mode === 'clue'
+
   const leaderboard = [...game.users]
     .map(({ user, color }) => ({
       user,
       colorIndex: getPlayerColorIndex(color, user._id),
       count: countByUser[user._id] || 0,
+      hintsUsed: hintsByUser[user._id] || 0,
     }))
     .sort((a, b) => b.count - a.count)
 
@@ -227,11 +239,20 @@ async function Results({ params }: GameProps): Promise<JSX.Element> {
                   {player.user.name}
                   {isMe ? ' (tú)' : ''}
                 </span>
-                <span className="whitespace-nowrap text-default-600">
-                  <b className="mr-0.5 text-[22px] font-extrabold tracking-[-0.02em] text-foreground">
-                    {player.count}
-                  </b>{' '}
-                  {player.count === 1 ? 'palabra' : 'palabras'}
+                <span className="whitespace-nowrap text-right text-default-600">
+                  <span className="block">
+                    <b className="mr-0.5 text-[22px] font-extrabold tracking-[-0.02em] text-foreground">
+                      {player.count}
+                    </b>{' '}
+                    {player.count === 1 ? 'palabra' : 'palabras'}
+                  </span>
+                  {showHintsUsed && (
+                    <span className="block text-xs text-default-500">
+                      {player.hintsUsed === 0
+                        ? 'Sin pistas'
+                        : `${player.hintsUsed} ${player.hintsUsed === 1 ? 'pista' : 'pistas'}`}
+                    </span>
+                  )}
                 </span>
               </li>
             )

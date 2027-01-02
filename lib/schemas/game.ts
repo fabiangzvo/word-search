@@ -18,5 +18,10 @@ export const UpdateGameModeSchema = z.object({
   mode: z.enum(GAME_MODE_KEYS),
 })
 
+export const UseHintSchema = z.object({
+  questionId: ObjectIdSchema,
+})
+
 export type CreateGame = z.infer<typeof CreateGameSchema>
 export type UpdateGameMode = z.infer<typeof UpdateGameModeSchema>
+export type UseHint = z.infer<typeof UseHintSchema>

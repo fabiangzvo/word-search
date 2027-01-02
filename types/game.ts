@@ -10,6 +10,16 @@ interface Response {
   question: Types.ObjectId
 }
 
+export interface GameHint {
+  user: Types.ObjectId
+  question: Types.ObjectId
+}
+
+export interface GameHintClient {
+  user: string
+  question: string
+}
+
 export type GameMode = 'word' | 'clue'
 
 export enum GameModeEnum {
@@ -22,6 +32,7 @@ export interface IGame extends Document {
   users: { user: Types.ObjectId; color: string }[]
   matrix?: string[][]
   mode: GameMode
+  hints?: GameHint[]
   startedAt: Date
   finishedAt: Date
   responses: Response[]
@@ -42,6 +53,7 @@ export interface IGameClient {
   users: string[]
   matrix?: string[][]
   mode?: GameMode
+  hints?: GameHintClient[]
   startedAt: Date
   finishedAt: Date
   responses: { user: string; question: string }[]
@@ -54,6 +66,7 @@ export interface IGameDetailClient {
   users: { user: IUserDetail; color: number }[]
   matrix?: string[][]
   mode?: GameMode
+  hints?: GameHintClient[]
   startedAt: Date
   finishedAt: Date
   responses: {

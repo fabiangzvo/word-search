@@ -28,6 +28,7 @@ async function PuzzleGame({ params }: PuzzleGameProps): Promise<JSX.Element> {
       <Game
         finishedAt={game.finishedAt}
         gameId={game._id}
+        hints={game.hints ?? []}
         mode={game.mode ?? 'word'}
         owner={game.owner}
         puzzle={puzzleWithGameMatrix}

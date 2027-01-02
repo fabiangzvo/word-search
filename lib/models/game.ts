@@ -21,6 +21,15 @@ const gameSchema = new Schema<IGame>(
       default: 'word',
       required: true,
     },
+    hints: {
+      type: [
+        {
+          user: { type: Schema.Types.ObjectId, ref: 'users', required: true },
+          question: { type: Schema.Types.ObjectId, required: true },
+        },
+      ],
+      default: [],
+    },
     startedAt: { type: Date, required: false },
     finishedAt: { type: Date, required: false },
     responses: {

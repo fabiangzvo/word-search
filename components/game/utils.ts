@@ -44,3 +44,23 @@ export function puzzleReducer(state: GameReducer, action: Action): GameReducer {
       return state
   }
 }
+
+export function getMaxHints(totalQuestions: number): number {
+  return Math.max(2, Math.ceil(totalQuestions / 3))
+}
+
+/** Alternates visible and hidden letters (e.g. `CUATRO` -> `C _ A _ R _`). */
+export function getMaskedAnswer(answer: string): string {
+  return answer
+    .trim()
+    .toUpperCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) =>
+      word
+        .split('')
+        .map((char, index) => (index % 2 === 0 ? char : '_'))
+        .join(' ')
+    )
+    .join('   ')
+}
